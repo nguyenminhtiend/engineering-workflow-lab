@@ -14,4 +14,4 @@ disable-model-invocation: true
 5. Run `pnpm lint`, `pnpm typecheck`, `pnpm build`, and any issue-specific checks. Report the results and present the proposed PR for approval.
 6. After approval, push the feature branch and open the PR into the base branch the user specifies. Use the repository's default branch when the user leaves the base unspecified. Add `Fixes <issue-id>` to the PR body when the change completes the issue. Use `Refs <issue-id>` for partial work. Report the PR link and check results.
 
-Linear's GitHub integration manages issue status. Cloudflare Workers Builds manages deployments. The repository owner merges PRs.
+Linear's GitHub integration manages issue status. Cloudflare Workers Builds publishes previews, and GitHub Actions deploys production after PRs merge into the default branch. The repository owner merges PRs.

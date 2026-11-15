@@ -23,24 +23,27 @@ GitHub Actions runs these three checks on PRs into `master`. Run them locally be
 
 ## Deployment setup
 
-The repository owner sets up GitHub and Cloudflare once.
+The **Deploy web** GitHub Actions workflow publishes the `engineering-workflow-lab` Worker after a PR merges into the repository's default branch. The deployment step prints the `workers.dev` URL.
 
-1. Ensure the GitHub repository has a starter commit on `master` so the first feature PR has a base. Sign in with `gh auth login` if GitHub CLI needs access.
-2. Enable Actions. If your GitHub plan supports branch protection, require a PR and the `validate` check once that check has appeared. [GitHub branch protection](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
-3. In Cloudflare **Workers & Pages**, connect the GitHub repository with Workers Builds and authorize the Cloudflare GitHub app for this repository. Use the Cloudflare-managed build token. [Workers Builds Git integration](https://developers.cloudflare.com/workers/ci-cd/builds/git-integration/)
-4. Set the following options in Workers Builds. Keep automatic dependency installation enabled so it uses the root pnpm lockfile.
+1. Enable GitHub Actions. If your GitHub plan supports branch protection, require a PR and the `validate` check once that check has appeared. [GitHub branch protection](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
+2. Enable a `workers.dev` subdomain and create an API token using the **Edit Cloudflare Workers** template. Scope the token to the account that will host the Worker. [Workers subdomains](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/) · [Cloudflare API token setup](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/#1-create-an-api-token)
+3. Under **Settings → Secrets and variables → Actions** in the GitHub repository, add `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` as repository secrets. [GitHub Actions secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets)
+
+### Cloudflare previews
+
+For branch previews, connect the Worker to this repository in Workers Builds and use the Cloudflare-managed build token. Keep automatic dependency installation enabled so it uses the root pnpm lockfile. [Workers Builds Git integration](https://developers.cloudflare.com/workers/ci-cd/builds/git-integration/)
 
 | Workers Builds setting | Value |
 | --- | --- |
 | Worker name | `engineering-workflow-lab` to match `apps/web/cloudflare.config.ts` |
 | Root directory | Repository root |
-| Production branch | `master` |
+| Production branch | GitHub default branch |
 | Build command | Leave blank |
-| Deploy command | `pnpm --dir apps/web exec cf deploy` |
+| Deploy command | `pnpm --dir apps/web exec cf workers versions create` |
 | Enable Preview Builds | On |
 | Preview command | `pnpm --dir apps/web exec cf previews deploy` |
 
-The Cloudflare commands build the app from `apps/web` and publish its static assets. A push to a feature branch triggers a preview. Open the preview URL from the PR or the Cloudflare dashboard and verify the Hello World page. After you merge the PR, Workers Builds deploys from `master` to the Worker's `workers.dev` URL. [Workers Builds settings](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)
+The Workers Builds deploy command uploads a version without activating it so GitHub Actions controls the live production deployment. A push to a feature branch triggers a preview. Open the preview URL from the PR or the Cloudflare dashboard to verify the Hello World page. [Workers Builds settings](https://developers.cloudflare.com/workers/ci-cd/builds/) · [Cloudflare CLI commands](https://developers.cloudflare.com/cf/projects/)
 
 ## Linear and Claude Code
 
