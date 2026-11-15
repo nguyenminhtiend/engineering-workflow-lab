@@ -1,0 +1,17 @@
+{
+  "name": "engineering-workflow-lab",
+  "private": true,
+  "packageManager": "pnpm@10.26.2",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @engineering-workflow-lab/web dev",
+    "lint": "biome lint --error-on-warnings .",
+    "typecheck": "pnpm --filter @engineering-workflow-lab/web typecheck",
+    "build": "pnpm --filter @engineering-workflow-lab/web build"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.8"
+  }
+}

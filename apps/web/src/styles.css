@@ -1,0 +1,29 @@
+:root {
+  color-scheme: light dark;
+  font-family: Inter, system-ui, sans-serif;
+  color: light-dark(#162a24, #eff6ee);
+  background: light-dark(#f3f7f2, #101c17);
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  display: grid;
+  box-sizing: border-box;
+  min-block-size: 100svh;
+  place-items: center;
+  padding: 1.5rem;
+}
+
+h1 {
+  margin: 0;
+  border-block-start: 0.125rem solid light-dark(#4b826b, #87b6a0);
+  padding-block-start: 0.45em;
+  font-size: clamp(2.5rem, 8vw, 6rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+  text-align: center;
+}
