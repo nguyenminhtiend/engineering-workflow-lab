@@ -1,6 +1,6 @@
 # Engineering Workflow Lab
 
-This milestone serves a responsive Hello World page and exercises the workflow from local development to a pull request, a Cloudflare preview, and production.
+The welcome page introduces the workflow from a Figma sketch to a Cloudflare preview. The lab exercises local development, pull requests, previews, and production deployments.
 
 ## Local development
 
@@ -20,6 +20,12 @@ Open the URL printed by Vite. The web app lives in `apps/web`.
 | `pnpm build` | Builds with Vite and validates the deployable Cloudflare output |
 
 GitHub Actions runs these three checks on PRs into `master`. Run them locally before requesting approval to open a PR.
+
+## Design tokens
+
+Edit the [token JSON](tokens/) and run `pnpm tokens:build`. Commit the generated `apps/web/src/tokens.css` with the source changes. CI runs `pnpm tokens:check` to catch invalid aliases and stale CSS.
+
+After approval, run `pnpm --silent tokens:figma` and ask the Figma connector to sync its JSON output to the dedicated file. Update existing variables by collection and name to preserve their bindings. Apply variables from `Semantic Light` or `Semantic Dark` for the theme you’re designing. Both collections reference `Primitives`. [Figma Design Tokens](https://www.figma.com/design/2bnyuEDXFUSLGEiWl8YUsi)
 
 ## Deployment setup
 
@@ -43,7 +49,7 @@ For branch previews, connect the Worker to this repository in Workers Builds and
 | Enable Preview Builds | On |
 | Preview command | `pnpm --dir apps/web exec cf previews deploy` |
 
-The Workers Builds deploy command uploads a version without activating it so GitHub Actions controls the live production deployment. A push to a feature branch triggers a preview. Open the preview URL from the PR or the Cloudflare dashboard to verify the Hello World page. [Workers Builds settings](https://developers.cloudflare.com/workers/ci-cd/builds/) · [Cloudflare CLI commands](https://developers.cloudflare.com/cf/projects/)
+The Workers Builds deploy command uploads a version without activating it so GitHub Actions controls the live production deployment. A push to a feature branch triggers a preview. Open the preview URL from the PR or the Cloudflare dashboard to verify the welcome page. [Workers Builds settings](https://developers.cloudflare.com/workers/ci-cd/builds/) · [Cloudflare CLI commands](https://developers.cloudflare.com/cf/projects/)
 
 ## Linear and Claude Code
 

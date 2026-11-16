@@ -1,0 +1,14 @@
+{
+  "color": {
+    "$type": "color",
+    "background": {
+      "page": { "$value": "{color.green.950}" }
+    },
+    "text": {
+      "default": { "$value": "{color.green.100}" }
+    },
+    "border": {
+      "accent": { "$value": "{color.green.300}" }
+    }
+  }
+}
