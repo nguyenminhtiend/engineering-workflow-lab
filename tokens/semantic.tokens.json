@@ -1,0 +1,30 @@
+{
+  "color": {
+    "$type": "color",
+    "background": {
+      "page": {
+        "$description": "Default page background",
+        "$value": "{color.green.50}"
+      }
+    },
+    "text": {
+      "default": {
+        "$description": "Default text on the page background",
+        "$value": "{color.green.900}"
+      }
+    },
+    "border": {
+      "accent": {
+        "$description": "Accent border on the page",
+        "$value": "{color.green.600}"
+      }
+    }
+  },
+  "space": {
+    "$type": "dimension",
+    "page-inset": {
+      "$description": "Space between the page edges and its content",
+      "$value": "{space.24}"
+    }
+  }
+}

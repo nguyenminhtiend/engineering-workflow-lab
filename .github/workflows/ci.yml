@@ -22,6 +22,7 @@ jobs:
       - uses: pnpm/action-setup@v6
 
       - run: pnpm install --frozen-lockfile
+      - run: pnpm tokens:check
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm build

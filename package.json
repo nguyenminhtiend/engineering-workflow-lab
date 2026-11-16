@@ -7,6 +7,9 @@
   },
   "scripts": {
     "dev": "pnpm --filter @engineering-workflow-lab/web dev",
+    "tokens:build": "node scripts/design-tokens.mjs",
+    "tokens:check": "node scripts/design-tokens.mjs --check",
+    "tokens:figma": "node scripts/design-tokens.mjs --figma",
     "lint": "biome lint --error-on-warnings .",
     "typecheck": "pnpm --filter @engineering-workflow-lab/web typecheck",
     "build": "pnpm --filter @engineering-workflow-lab/web build"

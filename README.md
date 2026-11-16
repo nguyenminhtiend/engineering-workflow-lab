@@ -21,6 +21,12 @@ Open the URL printed by Vite. The web app lives in `apps/web`.
 
 GitHub Actions runs these three checks on PRs into `master`. Run them locally before requesting approval to open a PR.
 
+## Design tokens
+
+Edit the [token JSON](tokens/) and run `pnpm tokens:build`. Commit the generated `apps/web/src/tokens.css` with the source changes. CI runs `pnpm tokens:check` to catch invalid aliases and stale CSS.
+
+After approval, run `pnpm --silent tokens:figma` and ask the Figma connector to sync its JSON output to the dedicated file. Update existing variables by collection and name to preserve their bindings. Apply variables from `Semantic Light` or `Semantic Dark` for the theme you’re designing. Both collections reference `Primitives`. [Figma Design Tokens](https://www.figma.com/design/2bnyuEDXFUSLGEiWl8YUsi)
+
 ## Deployment setup
 
 The **Deploy web** GitHub Actions workflow publishes the `engineering-workflow-lab` Worker after a PR merges into the repository's default branch. The deployment step prints the `workers.dev` URL.
