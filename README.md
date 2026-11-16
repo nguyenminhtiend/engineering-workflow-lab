@@ -19,7 +19,11 @@ Open the URL printed by Vite. The web app lives in `apps/web`.
 | `pnpm typecheck` | Checks the app and its configuration with strict TypeScript |
 | `pnpm build` | Builds with Vite and validates the deployable Cloudflare output |
 
-GitHub Actions runs these three checks on PRs into `master`. Run them locally before requesting approval to open a PR.
+GitHub Actions runs these checks and `pnpm test:workflow` on PRs into `master`.
+
+## Agentic development
+
+Use the shared `feature-workflow` skill from Claude Code or Codex for a direct request or a Linear issue. Run `pnpm workflow --dry-run` for an offline simulation. See the [workflow guide](docs/specs/agentic-workflow.md) for local runs, draft PR publication, and review policy.
 
 ## Design tokens
 
@@ -59,4 +63,4 @@ When you start using Linear, sign in to Claude Code and register the Linear MCP 
 claude mcp add --transport http linear https://mcp.linear.app/mcp
 ```
 
-In Claude Code, run `/mcp` to authenticate. Connect Linear's GitHub integration to the repository and map PR events to your team's statuses. Invoke `/implement-issue <issue-id-or-url>` to start an issue. [Linear MCP](https://linear.app/docs/mcp) · [Linear GitHub integration](https://linear.app/docs/github)
+In Claude Code, run `/mcp` to authenticate. In Codex, use the Linear connector when available. Invoke `/implement-issue <issue-id-or-url>` in Claude Code or `$feature-workflow` in Codex to start an issue. [Linear MCP](https://linear.app/docs/mcp) · [Linear GitHub integration](https://linear.app/docs/github)

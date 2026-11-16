@@ -3,3 +3,4 @@ dist/
 .cloudflare/
 .pnpm-store/
 .DS_Store
+/.workflow/runtime/
