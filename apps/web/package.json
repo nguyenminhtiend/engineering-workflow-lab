@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "cf workers types && tsc --noEmit",
+    "test": "node --test test/*.test.mjs",
     "build": "cf build"
   },
   "dependencies": {
