@@ -11,8 +11,8 @@
     "tokens:check": "node scripts/design-tokens.mjs --check",
     "tokens:figma": "node scripts/design-tokens.mjs --figma",
     "lint": "biome lint --error-on-warnings .",
-    "typecheck": "pnpm --filter @engineering-workflow-lab/web typecheck",
-    "build": "pnpm --filter @engineering-workflow-lab/web build",
+    "typecheck": "pnpm --recursive typecheck",
+    "build": "pnpm --recursive build",
     "workflow": "node .workflow/scripts/run.mjs",
     "test:workflow": "node --test .workflow/scripts/workflow.test.mjs"
   },

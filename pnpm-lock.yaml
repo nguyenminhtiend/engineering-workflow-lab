@@ -15,6 +15,25 @@ importers:
         specifier: 2.9.1
         version: 2.9.1
 
+  apps/api:
+    dependencies:
+      hono:
+        specifier: 4.13.18
+        version: 4.13.18
+    devDependencies:
+      '@cloudflare/vite-plugin':
+        specifier: 2.0.0-beta.v.17
+        version: 2.0.0-beta.v.17(vite@8.3.8(yaml@2.9.1))(workerd@1.20261113.1)
+      cf:
+        specifier: 1.0.0-beta.32
+        version: 1.0.0-beta.32
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+      vite:
+        specifier: 8.3.8
+        version: 8.3.8(yaml@2.9.1)
+
   apps/web:
     dependencies:
       react:
@@ -645,6 +664,10 @@ packages:
     resolution: {integrity: sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==}
     engines: {node: ^8.16.0 || ^10.6.0 || >=11.0.0}
     os: [darwin]
+
+  hono@4.13.18:
+    resolution: {integrity: sha512-H9q/E1XizaWstJxUW881dmLxEj+t/TrGGnyxINkm4+sK0qUwsMtFdo2BWI9Vs3cIS19MU6b6iCijoUoEf4f3DA==}
+    engines: {node: '>=16.9.0'}
 
   kleur@4.1.5:
     resolution: {integrity: sha512-o+NO+8WrRiQEE4/7nwRJhN1HWpVmJm511pBHUxPLtp0BUISzlBplORYSmTclCnJvQq2tKu/sgl3xVpkc7ZWuQQ==}
@@ -1307,6 +1330,8 @@ snapshots:
 
   fsevents@2.3.3:
     optional: true
+
+  hono@4.13.18: {}
 
   kleur@4.1.5: {}
 
