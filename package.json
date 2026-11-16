@@ -12,12 +12,9 @@
     "tokens:figma": "node scripts/design-tokens.mjs --figma",
     "lint": "biome lint --error-on-warnings .",
     "typecheck": "pnpm --recursive typecheck",
-    "build": "pnpm --recursive build",
-    "workflow": "node .workflow/scripts/run.mjs",
-    "test:workflow": "node --test .workflow/scripts/workflow.test.mjs"
+    "build": "pnpm --recursive build"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.8",
-    "yaml": "2.9.1"
+    "@biomejs/biome": "2.6.8"
   }
 }
