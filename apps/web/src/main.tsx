@@ -1,5 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { WelcomeMessage } from "./WelcomeMessage";
 import "./styles.css";
 
 const steps = [
@@ -43,6 +44,7 @@ createRoot(root).render(
           <a className="workflow-link" href="#workflow">
             View the workflow
           </a>
+          <WelcomeMessage />
         </header>
 
         <section
