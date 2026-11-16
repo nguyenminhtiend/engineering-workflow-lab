@@ -9,9 +9,12 @@
     "dev": "pnpm --filter @engineering-workflow-lab/web dev",
     "lint": "biome lint --error-on-warnings .",
     "typecheck": "pnpm --filter @engineering-workflow-lab/web typecheck",
-    "build": "pnpm --filter @engineering-workflow-lab/web build"
+    "build": "pnpm --filter @engineering-workflow-lab/web build",
+    "workflow": "node .workflow/scripts/run.mjs",
+    "test:workflow": "node --test .workflow/scripts/workflow.test.mjs"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.8"
+    "@biomejs/biome": "2.6.8",
+    "yaml": "2.9.1"
   }
 }
