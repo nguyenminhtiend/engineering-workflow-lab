@@ -19,11 +19,13 @@ Open the URL printed by Vite. The web app lives in `apps/web`.
 | `pnpm typecheck` | Checks the app and its configuration with strict TypeScript |
 | `pnpm build` | Builds with Vite and validates the deployable Cloudflare output |
 
-GitHub Actions runs these checks and `pnpm test:workflow` on PRs into `master`.
+GitHub Actions runs these checks and `pnpm tokens:check` in the `validate` job on PRs into `master`. The app packages do not currently define automated test suites.
 
 ## Agentic development
 
-Use the shared `feature-workflow` skill from Claude Code or Codex for a direct request or a Linear issue. Run `pnpm workflow --dry-run` for an offline simulation. See the [workflow guide](docs/specs/agentic-workflow.md) for local runs, draft PR publication, and review policy.
+Use `/feature-workflow <request or Linear issue>` in Claude Code or `$feature-workflow <request or Linear issue>` in Codex. Both use the same skill and specialist instructions; native adapters provide architecture, frontend, backend, security, and testing reviewers. The main agent implements, validates, and fixes findings, using at most three independent reviewers concurrently and no custom runner.
+
+Requirements come from Linear or the current prompt. Keep plans and review evidence in the conversation and PR; save documentation only when explicitly requested. High-risk plans need approval before implementation. Publication requires authorization after local validation. Eligible low-risk PRs can use native GitHub auto-merge only with verified protections and passing required checks; all other PRs go to the owner for merge. Auto-merge is currently unavailable in this repository.
 
 ## Design tokens
 
