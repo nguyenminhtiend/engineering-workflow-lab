@@ -4,16 +4,20 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "cf workers types && tsc --noEmit",
     "test": "vitest run",
-    "build": "cf build"
+    "build": "cf build",
+    "db:migrate:local": "cf d1 migrations apply 00000000-0000-4000-8000-000000000016 --local --dir migrations",
+    "db:prepare": "node scripts/prepare-storage.ts"
   },
   "dependencies": {
     "hono": "4.13.18"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "2.0.0-beta.v.17",
+    "@types/node": "24.19.2",
     "cf": "1.0.0-beta.32",
+    "miniflare": "5.20261113.0-beta",
     "typescript": "7.0.2",
     "vite": "8.3.8",
     "vitest": "5.1.0"
