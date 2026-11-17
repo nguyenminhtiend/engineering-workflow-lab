@@ -10,7 +10,8 @@
     "tokens:build": "node scripts/design-tokens.mjs",
     "tokens:check": "node scripts/design-tokens.mjs --check",
     "tokens:figma": "node scripts/design-tokens.mjs --figma",
-    "lint": "biome lint --error-on-warnings .",
+    "lint": "biome check --error-on-warnings .",
+    "lint:fix": "biome check --write .",
     "typecheck": "pnpm --recursive typecheck",
     "test": "pnpm --recursive test",
     "build": "pnpm --recursive build"
