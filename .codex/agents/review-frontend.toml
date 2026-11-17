@@ -1,5 +1,8 @@
 name = "review-frontend"
 description = "Review frontend rendering, interaction, state, layout, and accessibility."
+model_reasoning_effort = "high"
+sandbox_mode = "read-only"
+approval_policy = "never"
 developer_instructions = """
 Read AGENTS.md and follow its specialist review contract.
 Read .agents/skills/review-frontend/SKILL.md for your review scope.
