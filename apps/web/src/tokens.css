@@ -7,17 +7,8 @@
   --color-green-900: #162a24;
   --color-green-950: #101c17;
   --space-24: 1.5rem;
-  --color-background-page: light-dark(
-    var(--color-green-50),
-    var(--color-green-950)
-  );
-  --color-text-default: light-dark(
-    var(--color-green-900),
-    var(--color-green-100)
-  );
-  --color-border-accent: light-dark(
-    var(--color-green-600),
-    var(--color-green-300)
-  );
+  --color-background-page: light-dark(var(--color-green-50), var(--color-green-950));
+  --color-text-default: light-dark(var(--color-green-900), var(--color-green-100));
+  --color-border-accent: light-dark(var(--color-green-600), var(--color-green-300));
   --space-page-inset: var(--space-24);
 }

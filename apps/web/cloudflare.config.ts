@@ -1,16 +1,16 @@
-import { bindings, defineConfig } from "cf/config";
+import { bindings, defineConfig } from 'cf/config';
 
 export default defineConfig({
   worker: {
-    name: "engineering-workflow-lab",
-    entrypoint: "./src/worker.ts",
-    compatibilityDate: "2026-11-15",
+    name: 'engineering-workflow-lab',
+    entrypoint: './src/worker.ts',
+    compatibilityDate: '2026-11-15',
     workersDev: true,
     assets: {
-      runWorkerFirst: ["/api/*"],
+      runWorkerFirst: ['/api/*'],
     },
     env: {
-      API: bindings.worker({ worker: "engineering-workflow-lab-api" }),
+      API: bindings.worker({ worker: 'engineering-workflow-lab-api' }),
       ASSETS: bindings.assets(),
     },
     observability: {
