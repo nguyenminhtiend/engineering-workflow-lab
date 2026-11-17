@@ -11,21 +11,32 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open the URL printed by Vite. The web app lives in `apps/web`.
+Open the URL printed by Vite. The web app lives in `apps/web` and the API in `apps/api`.
 
 | Command | What it does |
 | --- | --- |
 | `pnpm lint` | Runs Biome lint across the workspace |
-| `pnpm typecheck` | Checks the app and its configuration with strict TypeScript |
+| `pnpm typecheck` | Checks the apps and their configuration with strict TypeScript |
+| `pnpm test` | Runs the Node test suites in `apps/web` and `apps/api` |
 | `pnpm build` | Builds with Vite and validates the deployable Cloudflare output |
 
-GitHub Actions runs these checks and `pnpm tokens:check` in the `validate` job on PRs into `master`. The app packages do not currently define automated test suites.
+GitHub Actions runs `pnpm tokens:check` and these checks in the `validate` job on PRs into `master`.
 
 ## Agentic development
 
-Use `/feature-workflow <request or Linear issue>` in Claude Code or `$feature-workflow <request or Linear issue>` in Codex. Both use the same skill and specialist instructions; native adapters provide architecture, frontend, backend, security, and testing reviewers. The main agent implements, validates, and fixes findings, using at most three independent reviewers concurrently and no custom runner.
+Use `/feature-workflow <request or Linear issue>` in Claude Code or `$feature-workflow <request or Linear issue>` in Codex. Both tools share the same skills. [AGENTS.md](AGENTS.md) holds the risk, approval, review, and merge rules. Agents never merge; the owner merges every PR.
 
-Requirements come from Linear or the current prompt. Keep plans and review evidence in the conversation and PR; save documentation only when explicitly requested. High-risk plans need approval before implementation. Publication requires authorization after local validation. Eligible low-risk PRs can use native GitHub auto-merge only with verified protections and passing required checks; all other PRs go to the owner for merge. Auto-merge is currently unavailable in this repository.
+The main agent plans, builds, and fixes in your own session, so it uses your session model. Read-only reviewer agents set their own model and effort in `.claude/agents/` and `.codex/agents/`. Codex reviewers keep the session model and set only effort.
+
+| Step | Who | Claude Code | Codex |
+| --- | --- | --- | --- |
+| Plan, build, fix, open PR | Main agent | Your session model and effort | Your session model and effort |
+| Security review | `review-security` | `opus` at `xhigh` | Session model at `xhigh` |
+| Architecture review | `review-architecture` | `opus` at `high` | Session model at `high` |
+| Frontend, backend, testing review | `review-frontend`, `review-backend`, `review-testing` | `sonnet` at `high` | Session model at `high` |
+| Approve plan, publish, merge | You | — | — |
+
+In Claude Code, the `CLAUDE_CODE_EFFORT_LEVEL` environment variable overrides every reviewer's effort, so keep it unset. `CLAUDE_CODE_SUBAGENT_MODEL` does not change these reviewers, because each one sets its own model.
 
 ## Design tokens
 

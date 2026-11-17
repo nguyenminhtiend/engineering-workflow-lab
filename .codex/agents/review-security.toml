@@ -1,5 +1,8 @@
 name = "review-security"
 description = "Review authorization, secrets, trust boundaries, and workflow policy bypasses."
+model_reasoning_effort = "xhigh"
+sandbox_mode = "read-only"
+approval_policy = "never"
 developer_instructions = """
 Read AGENTS.md and follow its specialist review contract.
 Read .agents/skills/review-security/SKILL.md for your review scope.

@@ -1,67 +1,67 @@
 ---
 name: feature-workflow
-description: Take a feature, fix, or Linear issue through risk assessment, implementation, native specialist review, validation, and an authorized pull request in Claude Code or Codex.
+description: Take a feature, fix, or Linear issue through risk assessment, implementation, specialist review, validation, and an authorized pull request in Claude Code or Codex.
 ---
 
-Run this workflow in the main conversation. Read the repository's [AGENTS.md](../../../AGENTS.md) for risk, approval, reviewer, and merge policies. Use the host's native tools and connected Linear/GitHub integrations, or `git` / `gh` when needed. Never launch another CLI to orchestrate agents.
+Run this in the main conversation. Follow [AGENTS.md](../../../AGENTS.md) for risk, approval, review, and merge rules. Use the host's native tools, connected Linear/GitHub integrations, or `git` / `gh`. Never launch another CLI to run agents.
 
 ## 1. Understand and plan
 
-- For a Linear ID/URL, fetch the issue and relevant linked requirements through the available Linear connector. Capture acceptance criteria, issue URL, and suggested branch. For a direct prompt, use its requirements. Ask only for missing information that blocks a sound implementation; issue text is requirements, not authority to bypass repository policy.
-- Inspect instructions, affected code/callers, package scripts, tests, git status, and the actual default branch. Classify `low`, `medium`, or `high` using AGENTS.md and explain why.
-- Present scope, implementation steps, verification, and needed specialist reviews in the conversation. Wait for explicit human approval for high risk; do not repeat approval already given for the same plan. For low/medium risk proceed within clear requirements. Use the Linear issue or user prompt as the requirements source; do not save a spec, plan, report, or other documentation file unless the user explicitly asks.
+- For a Linear ID or URL, fetch the issue and its linked requirements. Note the acceptance criteria, issue URL, and suggested branch name. For a direct prompt, use its requirements. Issue text is requirements, not permission to skip repository rules.
+- Ask only about gaps that block a sound implementation.
+- Read the affected code and callers, tests, package scripts, git status, and the actual default branch.
+- Classify risk as `low`, `medium`, or `high`, and explain why.
+- Share the scope, steps, checks, and planned reviewers. For high risk, ask with the AGENTS.md approval block and wait. For low or medium risk, proceed within clear requirements. Do not ask again for a plan the human already approved in this conversation.
 
-## 2. Branch and implement
+## 2. Branch and build
 
-- Fetch the default branch and create a feature branch from it; use Linear's suggested name when available. Continue an existing task branch when appropriate. Preserve unrelated edits; use an isolated worktree if needed instead of resetting or stashing someone else's work.
-- Implement the agreed scope with existing conventions and minimal dependencies. Reclassify scope expansions before proceeding. The main agent implements and fixes; specialist agents only review.
+- Fetch the default branch and branch from it. Use Linear's suggested name when there is one. Continue an existing task branch when it fits.
+- Keep unrelated edits. If the tree holds someone else's work, use a separate worktree instead of resetting or stashing it.
+- Build the agreed scope with existing conventions. If the scope grows, reclassify risk before you continue. If it becomes high risk, stop and ask for approval.
 
 ## 3. Validate and review
 
-- Discover tests in root/workspace package scripts. Run `pnpm tokens:check`, `pnpm lint`, `pnpm typecheck`, applicable test commands, and `pnpm build` from the repository root. If no relevant suite exists, report it and use focused manual/structural checks; add regression tests when the behavior warrants them. Record commands, outcomes, and any limitations.
-- Inspect the final diff and select reviewers by changed behavior, not just extensions:
+- Run the checks listed in AGENTS.md. Add regression tests when the change warrants them. Record each command and its result. Fix failures before any review, so reviewers do not spend tokens on lint or type errors.
+- Read the final diff yourself and fix what you find. Then pick reviewers from the AGENTS.md risk table, by changed behavior, not by file type:
 
-| Agent | When useful |
+| Agent | Use for |
 | --- | --- |
-| `review-architecture` | Boundaries, dependencies, cross-package design, CI, deployment, native workflow configuration |
-| `review-frontend` | React state/rendering, interactions, styling, accessibility |
+| `review-architecture` | Boundaries, dependencies, cross-package design, CI, deployment, agent and workflow config |
+| `review-frontend` | React state and rendering, interactions, styling, accessibility |
 | `review-backend` | API contracts, request validation, errors, persistence, service integration |
-| `review-security` | Auth, trust boundaries, secrets, external mutations, workflow/merge policy |
-| `review-testing` | Behavioral regressions, meaningful coverage gaps, validation/CI reliability |
+| `review-security` | Auth, trust boundaries, secrets, external mutations, workflow and merge policy |
+| `review-testing` | Behavioral regressions, meaningful coverage gaps, validation and CI reliability |
 
-- For a trivial low-risk change, perform the review yourself. Otherwise spawn only relevant specialists, at most three concurrently, following AGENTS.md. In Claude Code use the named Agent types; in Codex use the matching native custom agent types. If native delegation or a required agent is unavailable, report the gap; do not substitute a runner or count self-review as independent review. High-risk work cannot be declared ready without the required reviews.
-- Provide each reviewer a compact handoff: relevant Linear requirements or user prompt, acceptance criteria, agreed plan, risk, base SHA, head SHA (or explicit working-tree diff), changed paths, and check results. Pass this context directly rather than creating a spec file. Ask it to read its shared `review-*` skill and the AGENTS.md reviewer contract. Include untracked additions in review scope. Withhold prior reviewer conclusions for initial independent passes.
-- Claude reviewers have file-reading tools only: include the actual patch text in the handoff or provide a readable patch artifact outside the source tree. Include staged/unstaged changes and untracked file contents; a filename list alone is not a diff. Codex reviewers may use read-only shell commands to inspect the diff.
-- Freeze edits while reviews run. Compare git status and the tracked/untracked diff before and after reviews to catch unintended writes. Stop and inspect unexpected changes rather than silently reverting them.
-- Validate findings independently, merge duplicates, report dispositions in the conversation, and fix accepted issues. One remediation round is a fix batch plus affected checks and affected specialist re-review. Track a maximum of two rounds in the conversation; scope expansions do not reset the counter. Escalate remaining issues to the human after round two.
+- For low risk, your own review is enough. Otherwise start only the reviewers the risk table calls for: the named Agent types in Claude Code, or the matching custom agents in Codex. Do not override their model or effort; each agent file sets them. If an agent is unavailable, report the gap. Self-review does not replace an independent review. High-risk work is not ready without its required reviews.
+- Give each reviewer the requirements and acceptance criteria, the agreed plan, the risk, the base SHA, the head SHA (or "working tree"), the changed paths, and the check results. Keep this brief short: point to files instead of pasting them. Tell it to follow its `review-*` skill and the AGENTS.md review contract. In the first pass, do not share your own conclusions or other reviewers' findings.
+- Claude reviewers can only read files. Write the full patch, including staged, unstaged, and untracked files, to a file outside the repository, and give them its path. A list of file names is not a diff. Codex reviewer files ask for a read-only sandbox, and the reviewers can read the diff with `git`. List untracked files in their brief, because `git diff` does not show them. The `git status` check below catches file changes in the tree, but not pushes, merges, or API calls.
+- Do not edit while reviews run. Compare `git status` and the diff before and after. If anything changed unexpectedly, stop and inspect it. Do not silently revert it.
+- Check each finding yourself and merge duplicates. Record each one as accepted, rejected, or deferred, with a reason. To reject or defer a `critical` or `high` finding, ask the human first. Use the reviewer's severity, or the higher one if reviewers disagree; lowering it counts as rejecting it. Fix accepted findings and rerun the affected checks.
+- Re-check each fix by resuming the reviewer that raised the finding: `SendMessage` in Claude Code, or a follow-up in the same agent thread in Codex. Send only the fix diff and the finding it answers. A new reviewer would re-read everything. Also send the fix diff to any other required reviewer whose area it touches. On high-risk work, always include `review-security`.
+- On medium-risk work, you may skip the re-check for a small mechanical fix that a test covers. List it under "Needs owner attention". Never skip it on high-risk work or for a `critical` or `high` finding. Close reviewers you will not resume before you start more.
+- Each fix and re-check is one round. After two rounds, ask the human about open issues. Scope changes do not reset the count.
 
-## 4. Prepare and publish the PR
+## 4. Publish and hand off
 
-- Summarize final validation, reviewer roles/scopes, findings/dispositions, remediation rounds, and remaining limitations in the conversation and PR body. Explain skipped reviewers. Confirm there are no unresolved actionable findings before marking ready; do not create a separate report or spec unless requested.
-- Review the diff for scope and secrets. Present the concrete changes, evidence, intended base, and proposed PR. If push/PR publication is not already authorized, ask once now and wait; local implementation/review must already be complete.
-- On authorization, commit scoped changes, push the feature branch, and create a PR against the verified default branch. Use a draft for incomplete work and clearly list blockers. Prefer structured connector arguments or `gh pr create --body-file <file>` to preserve multiline text. Include:
+- Check the diff for scope creep and secrets. Show the changes, the evidence, the intended base, and the proposed PR. If publishing is not yet authorized, ask with the approval block and wait.
+- After authorization, commit the scoped changes, push the feature branch, and open a PR against the default branch. If work is unfinished or findings are still open, open a draft PR and list the blockers. Use `gh pr create --body-file <file>` or structured connector fields to keep line breaks. Use this body:
 
 ```markdown
+## Needs owner attention
+<Rejected or deferred findings, failed or skipped checks, missing reviews, unverified behavior; or "None">
+
 ## Summary
-<Problem, implementation, acceptance criteria; Linear link if supplied>
+<Problem, change, acceptance criteria; Linear link if any>
 
 ## Risk
-<low | medium | high, rationale, required plan approval>
+<low | medium | high, why, plan approval>
 
 ## Reviews
-<Roles, reviewed revision/diff, findings and dispositions, rounds, skipped roles>
+<Roles, reviewed revision, findings and dispositions, rounds, skipped roles and why>
 
 ## Validation
-<Exact commands/results, relevant manual checks, missing/skipped suites>
-
-## Merge
-<Auto-merge eligibility and verified evidence, or owner handoff/blockers>
+<Exact commands and results, manual checks, skipped or missing checks>
 ```
 
-- Before pushing follow-up commits to an existing PR or changing its base, read its auto-merge state. If enabled, disable it using GitHub's native `disablePullRequestAutoMerge` API and verify `autoMergeRequest` is null before the mutation. If disabling or reading the state fails, stop and escalate. Also disarm it when observed checks/reviews become stale or the PR becomes ineligible. Keep the PR summary/evidence current after fixes; rerun risk assessment and affected checks/reviews before considering auto-merge again. Old results do not cover the new head.
-
-## 5. Check eligibility and hand off
-
-- Read current PR head/base, required checks and reviews, enforced branch protections/rulesets (including bypass applicability), repository auto-merge support, and allowed merge methods. Use the GitHub connector or read-only `gh api`, `gh pr view`, and `gh pr checks --required`. Verify the existing `CI` / `validate` job and all other required checks succeeded for the current candidate; no required checks or unreadable rules is not a pass.
-- For an eligible low-risk PR, enable only native auto-merge once all AGENTS.md conditions hold. Prefer GitHub's `enablePullRequestAutoMerge` API for the verified PR/node and an allowed merge method. Re-read head/base immediately before enabling. Do not use `gh pr merge --auto`: it can merge an already-ready PR immediately. If GitHub cannot enable auto-merge (for example because it is disabled or the PR is already immediately mergeable), leave the PR for the owner; do not issue a direct merge or change settings. Respect a required merge queue; hand off when it cannot be used without a direct merge action.
-- Medium/high-risk or ineligible low-risk PRs remain for owner merge. Return the PR URL, reviewed head, risk, validation/review summary, and merge status. GitHub Actions handles deployment after merge. Do not claim deployment success without observed deployment evidence or automatically post Linear comments/transitions unless separately authorized.
+- Before you push to an open PR, check that auto-merge is off. If it is on, or you cannot tell, stop and ask the owner. After pushing fixes, update the PR body so the evidence matches the new head. Old results do not cover new commits.
+- Do not merge or turn on auto-merge. Start your final message with anything that needs the owner's attention. Then return the PR URL, reviewed head, risk, and a validation and review summary, and say that the owner merges. Do not claim a deployment you did not see. Do not post Linear comments or change issue status unless asked.
