@@ -1,30 +1,27 @@
-import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
-import { WelcomeMessage } from "./WelcomeMessage";
-import "./styles.css";
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { WelcomeMessage } from './WelcomeMessage';
+import './styles.css';
 
 const steps = [
   {
-    title: "Design in Figma",
-    description:
-      "Sketch the screen and apply the shared color and spacing tokens.",
+    title: 'Design in Figma',
+    description: 'Sketch the screen and apply the shared color and spacing tokens.',
   },
   {
-    title: "Build locally",
-    description:
-      "Implement the page in React and run pnpm dev to see it in the browser.",
+    title: 'Build locally',
+    description: 'Implement the page in React and run pnpm dev to see it in the browser.',
   },
   {
-    title: "Preview the change",
-    description:
-      "Run the checks, open a pull request, and review the Cloudflare preview.",
+    title: 'Preview the change',
+    description: 'Run the checks, open a pull request, and review the Cloudflare preview.',
   },
 ];
 
-const root = document.getElementById("root");
+const root = document.getElementById('root');
 
 if (!root) {
-  throw new Error("Missing root element");
+  throw new Error('Missing root element');
 }
 
 createRoot(root).render(
@@ -38,8 +35,7 @@ createRoot(root).render(
             Workflow Lab
           </h1>
           <p className="welcome-intro">
-            Take a small web change from a Figma sketch to a live Cloudflare
-            preview.
+            Take a small web change from a Figma sketch to a live Cloudflare preview.
           </p>
           <a className="workflow-link" href="#workflow">
             View the workflow

@@ -1,7 +1,7 @@
-import { cloudflare } from "@cloudflare/vite-plugin";
-import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
-import apiConfig from "../api/cloudflare.config.ts";
+import { cloudflare } from '@cloudflare/vite-plugin';
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vite';
+import apiConfig from '../api/cloudflare.config.ts';
 
 export default defineConfig({
   plugins: [
@@ -11,7 +11,7 @@ export default defineConfig({
         {
           config: {
             ...apiConfig.worker,
-            entrypoint: "../api/src/index.ts",
+            entrypoint: '../api/src/index.ts',
           },
           devOnly: true,
         },

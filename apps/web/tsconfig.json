@@ -12,10 +12,5 @@
     "noUncheckedSideEffectImports": true,
     "skipLibCheck": true
   },
-  "include": [
-    "src",
-    ".cloudflare/types/index.d.ts",
-    "cloudflare.config.ts",
-    "vite.config.ts"
-  ]
+  "include": ["src", ".cloudflare/types/index.d.ts", "cloudflare.config.ts", "vite.config.ts"]
 }

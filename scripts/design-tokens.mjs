@@ -1,38 +1,36 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, writeFile } from 'node:fs/promises';
 
-const cssFile = new URL("../apps/web/src/tokens.css", import.meta.url);
+const cssFile = new URL('../apps/web/src/tokens.css', import.meta.url);
 const scopesByRole = new Map([
-  ["color.background", ["FRAME_FILL", "SHAPE_FILL"]],
-  ["color.border", ["STROKE_COLOR"]],
-  ["color.text", ["TEXT_FILL"]],
-  ["space", ["GAP"]],
+  ['color.background', ['FRAME_FILL', 'SHAPE_FILL']],
+  ['color.border', ['STROKE_COLOR']],
+  ['color.text', ['TEXT_FILL']],
+  ['space', ['GAP']],
 ]);
 
 async function readTokens(file) {
-  const source = JSON.parse(
-    await readFile(new URL(`../tokens/${file}`, import.meta.url), "utf8"),
-  );
+  const source = JSON.parse(await readFile(new URL(`../tokens/${file}`, import.meta.url), 'utf8'));
   const tokens = new Map();
 
-  function visit(group, parent = "", inheritedType) {
+  function visit(group, parent = '', inheritedType) {
     const groupType = group.$type ?? inheritedType;
     for (const [key, entry] of Object.entries(group)) {
-      if (key.startsWith("$")) continue;
+      if (key.startsWith('$')) continue;
       const name = parent ? `${parent}.${key}` : key;
       if (
         !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(key) ||
         !entry ||
-        typeof entry !== "object" ||
+        typeof entry !== 'object' ||
         Array.isArray(entry)
       ) {
         throw new Error(`${file}: invalid token or group at ${name}`);
       }
-      if (Object.hasOwn(entry, "$value")) {
+      if (Object.hasOwn(entry, '$value')) {
         tokens.set(name, {
           name,
           type: entry.$type ?? groupType,
           value: entry.$value,
-          description: entry.$description ?? "",
+          description: entry.$description ?? '',
         });
       } else {
         visit(entry, name, groupType);
@@ -45,7 +43,7 @@ async function readTokens(file) {
 }
 
 function renderPrimitive({ name, type, value }) {
-  if (type === "color" && value?.colorSpace === "srgb") {
+  if (type === 'color' && value?.colorSpace === 'srgb') {
     const { components, alpha = 1 } = value;
     if (
       Array.isArray(components) &&
@@ -56,31 +54,24 @@ function renderPrimitive({ name, type, value }) {
     ) {
       const [r, g, b] = components;
       const bytes = components.map((channel) => Math.round(channel * 255));
-      const hex = bytes
-        .map((byte) => byte.toString(16).padStart(2, "0"))
-        .join("");
+      const hex = bytes.map((byte) => byte.toString(16).padStart(2, '0')).join('');
       return {
-        css: alpha === 1 ? `#${hex}` : `rgb(${bytes.join(" ")} / ${alpha})`,
-        figma: { type: "COLOR", value: { r, g, b, a: alpha } },
+        css: alpha === 1 ? `#${hex}` : `rgb(${bytes.join(' ')} / ${alpha})`,
+        figma: { type: 'COLOR', value: { r, g, b, a: alpha } },
       };
     }
   }
-  if (
-    type === "dimension" &&
-    value?.unit === "px" &&
-    Number.isFinite(value.value)
-  ) {
+  if (type === 'dimension' && value?.unit === 'px' && Number.isFinite(value.value)) {
     return {
       css: `${value.value / 16}rem`,
-      figma: { type: "FLOAT", value: value.value },
+      figma: { type: 'FLOAT', value: value.value },
     };
   }
   throw new Error(`${name}: expected an sRGB color or a pixel dimension`);
 }
 
 function targetOf(token, primitives, mode) {
-  const reference =
-    typeof token.value === "string" && /^\{([^{}]+)\}$/.exec(token.value);
+  const reference = typeof token.value === 'string' && /^\{([^{}]+)\}$/.exec(token.value);
   const target = reference && primitives.get(reference[1]);
   if (!target || target.type !== token.type) {
     throw new Error(
@@ -90,16 +81,14 @@ function targetOf(token, primitives, mode) {
   return target.name;
 }
 
-const cssName = (name) => `--${name.replaceAll(".", "-")}`;
+const cssName = (name) => `--${name.replaceAll('.', '-')}`;
 const cssRef = (name) => `var(${cssName(name)})`;
-const figmaName = (name) => name.replaceAll(".", "/");
+const figmaName = (name) => name.replaceAll('.', '/');
 
 function renderTokens(primitives, semantic, dark) {
   for (const [name, token] of dark) {
-    if (token.type !== "color" || semantic.get(name)?.type !== "color") {
-      throw new Error(
-        `${name} (Dark): expected an override of a semantic color`,
-      );
+    if (token.type !== 'color' || semantic.get(name)?.type !== 'color') {
+      throw new Error(`${name} (Dark): expected an override of a semantic color`);
     }
   }
 
@@ -129,9 +118,9 @@ function renderTokens(primitives, semantic, dark) {
   const figmaSemantic = [];
   for (const token of semantic.values()) {
     const { name, description, type } = token;
-    const lightTarget = targetOf(token, primitives, "Light");
-    const darkTarget = targetOf(dark.get(name) ?? token, primitives, "Dark");
-    const role = name.slice(0, name.lastIndexOf("."));
+    const lightTarget = targetOf(token, primitives, 'Light');
+    const darkTarget = targetOf(dark.get(name) ?? token, primitives, 'Dark');
+    const role = name.slice(0, name.lastIndexOf('.'));
     const scopes = scopesByRole.get(role);
     if (!scopes) {
       throw new Error(`${name}: add Figma scopes for the ${role} token group`);
@@ -140,11 +129,11 @@ function renderTokens(primitives, semantic, dark) {
       name,
       lightTarget === darkTarget
         ? cssRef(lightTarget)
-        : `light-dark(\n    ${cssRef(lightTarget)},\n    ${cssRef(darkTarget)}\n  )`,
+        : `light-dark(${cssRef(lightTarget)}, ${cssRef(darkTarget)})`,
     );
     figmaSemantic.push({
       name: figmaName(name),
-      type: type === "color" ? "COLOR" : "FLOAT",
+      type: type === 'color' ? 'COLOR' : 'FLOAT',
       description,
       webSyntax: cssRef(name),
       scopes,
@@ -152,41 +141,37 @@ function renderTokens(primitives, semantic, dark) {
     });
   }
 
-  const lines = [...declarations].map(
-    ([name, value]) => `  ${name}: ${value};`,
-  );
+  const lines = [...declarations].map(([name, value]) => `  ${name}: ${value};`);
   return {
     css: [
-      "/* Generated by pnpm tokens:build. Edit the source JSON in tokens/. */",
-      ":root {",
+      '/* Generated by pnpm tokens:build. Edit the source JSON in tokens/. */',
+      ':root {',
       ...lines,
-      "}",
-      "",
-    ].join("\n"),
+      '}',
+      '',
+    ].join('\n'),
     figma: { primitives: figmaPrimitives, semantic: figmaSemantic },
   };
 }
 
 try {
   const [primitives, semantic, dark] = await Promise.all([
-    readTokens("primitives.tokens.json"),
-    readTokens("semantic.tokens.json"),
-    readTokens("semantic.dark.tokens.json"),
+    readTokens('primitives.tokens.json'),
+    readTokens('semantic.tokens.json'),
+    readTokens('semantic.dark.tokens.json'),
   ]);
   const { css, figma } = renderTokens(primitives, semantic, dark);
 
   switch (process.argv[2]) {
-    case "--figma":
+    case '--figma':
       process.stdout.write(`${JSON.stringify(figma, null, 2)}\n`);
       break;
-    case "--check": {
-      const current = await readFile(cssFile, "utf8").catch((error) => {
-        if (error.code !== "ENOENT") throw error;
+    case '--check': {
+      const current = await readFile(cssFile, 'utf8').catch((error) => {
+        if (error.code !== 'ENOENT') throw error;
       });
       if (current !== css) {
-        throw new Error(
-          "Generated tokens.css is out of date. Run pnpm tokens:build.",
-        );
+        throw new Error('Generated tokens.css is out of date. Run pnpm tokens:build.');
       }
       break;
     }
