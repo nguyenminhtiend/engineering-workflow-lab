@@ -1,129 +1,154 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, mock, test } from 'node:test';
-import { filterTodos, loadTodos, saveTodos, TODO_STORAGE_KEY, updateTodos } from '../src/todos.ts';
+import {
+  acquireListAccess,
+  fetchTodos,
+  ListAccessChanged,
+  ListAccessLost,
+  ListStorageUnavailable,
+  saveTodo,
+  TodoTitleTooLong,
+} from '../src/todo-api.ts';
+import { filterTodos } from '../src/todos.ts';
+
+const listKey = 'engineering-workflow-lab.todo-list.v1';
+const legacyKey = 'engineering-workflow-lab.todos.v1';
+const access = { id: '7410c5a2-1948-47a1-8aa2-b56d8aa3fb90', credential: 'a'.repeat(64) };
+const replacement = { id: 'e19a0535-5748-4fb0-a3f0-4dc685fe4f6c', credential: 'b'.repeat(64) };
+const tasksPath = `/api/lists/${access.id}/tasks`;
+const task = { id: '1', title: 'Task', completed: false };
+let storage;
 
 beforeEach(() => {
-  Object.defineProperty(globalThis, 'window', { value: {}, configurable: true, writable: true });
+  storage = new Map();
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: {
+      localStorage: {
+        getItem: (key) => storage.get(key) ?? null,
+        setItem: (key, value) => storage.set(key, value),
+      },
+    },
+  });
 });
 afterEach(() => {
   mock.restoreAll();
   delete globalThis.window;
 });
 
-function storage(initial = null) {
-  let saved = initial;
-  mock.property(globalThis, 'window', {
-    localStorage: {
-      getItem(key) {
-        assert.equal(key, TODO_STORAGE_KEY);
-        return saved;
-      },
-      setItem(key, value) {
-        assert.equal(key, TODO_STORAGE_KEY);
-        saved = value;
-      },
-    },
+test('creates one list, stores only access, and keeps the old browser tasks intact', async () => {
+  const legacy = JSON.stringify([task]);
+  storage.set(legacyKey, legacy);
+  const api = mock.method(globalThis, 'fetch', async (path, options) => {
+    assert.equal(path, '/api/lists');
+    assert.equal(options.method, 'POST');
+    assert.equal(options.headers.Authorization, undefined);
+    return Response.json({ ...access, tasks: [] }, { status: 201 });
   });
-}
 
-test('adds trimmed active tasks first and permits duplicate titles', () => {
-  const first = updateTodos([], { type: 'add', id: '1', title: '  A task  ' });
-  const second = updateTodos(first, { type: 'add', id: '2', title: 'A task' });
-  assert.deepEqual(second, [
-    { id: '2', title: 'A task', completed: false },
-    { id: '1', title: 'A task', completed: false },
+  assert.deepEqual(await acquireListAccess(), { access, tasks: [] });
+  assert.deepEqual(JSON.parse(storage.get(listKey)), access);
+  assert.deepEqual(await acquireListAccess(), { access });
+  assert.equal(storage.get(legacyKey), legacy);
+  assert.equal(api.mock.callCount(), 1);
+});
+
+test('denied access keeps the existing credential until explicitly replaced', async () => {
+  const saved = JSON.stringify(access);
+  storage.set(listKey, saved);
+  const api = mock.method(globalThis, 'fetch', async (path) => {
+    if (path === tasksPath) return new Response(null, { status: 401 });
+    assert.equal(path, '/api/lists');
+    return Response.json(replacement, { status: 201 });
+  });
+
+  const opened = await acquireListAccess();
+  await assert.rejects(fetchTodos(opened.access), ListAccessLost);
+  assert.equal(storage.get(listKey), saved);
+  assert.equal(api.mock.callCount(), 1);
+  assert.deepEqual(await acquireListAccess(opened.access, true), {
+    access: replacement,
+    tasks: [],
+  });
+  assert.deepEqual(JSON.parse(storage.get(listKey)), replacement);
+});
+
+test('a malformed credential requires explicit recovery without making a request', async () => {
+  storage.set(listKey, JSON.stringify({ ...access, id: '../../other/path' }));
+  const api = mock.method(globalThis, 'fetch', async () => Response.json(replacement));
+  await assert.rejects(acquireListAccess(), ListAccessLost);
+  assert.equal(api.mock.callCount(), 0);
+  assert.deepEqual(await acquireListAccess(null, true), { access: replacement, tasks: [] });
+});
+
+test('does not write to an obsolete list after storage changes in another tab', async () => {
+  storage.set(listKey, JSON.stringify(replacement));
+  const api = mock.method(globalThis, 'fetch', async () => Response.json({ task }));
+  await assert.rejects(saveTodo(access, { type: 'add', title: 'Task' }), ListAccessChanged);
+  assert.deepEqual(await acquireListAccess(access), { access: replacement });
+
+  storage.delete(listKey);
+  await assert.rejects(saveTodo(access, { type: 'add', title: 'Task' }), ListAccessLost);
+  await assert.rejects(acquireListAccess(access), ListAccessLost);
+  assert.equal(api.mock.callCount(), 0);
+});
+
+test('a blocked storage read prevents creating a list whose access cannot be saved', async () => {
+  mock.method(window.localStorage, 'getItem', () => {
+    throw new Error('Storage blocked');
+  });
+  const api = mock.method(globalThis, 'fetch', async () => Response.json(access));
+  await assert.rejects(acquireListAccess(), ListStorageUnavailable);
+  assert.equal(api.mock.callCount(), 0);
+});
+
+test('writes send validated titles and an explicit completion state to the same list', async () => {
+  storage.set(listKey, JSON.stringify(access));
+  const requests = [];
+  mock.method(globalThis, 'fetch', async (path, options) => {
+    assert.equal(options.headers.Authorization, `Bearer ${access.credential}`);
+    assert.equal(options.redirect, 'error');
+    requests.push([path, options.method, options.body && JSON.parse(options.body)]);
+    return options.method === 'DELETE'
+      ? new Response(null, { status: 204 })
+      : Response.json({ task });
+  });
+
+  assert.deepEqual(await saveTodo(access, { type: 'add', title: ' Task ' }), task);
+  await saveTodo(access, { type: 'edit', id: task.id, title: ' Renamed ' });
+  await saveTodo(access, { type: 'set-completed', id: task.id, completed: false });
+  await saveTodo(access, { type: 'delete', id: task.id });
+  assert.deepEqual(requests, [
+    [tasksPath, 'POST', { title: 'Task' }],
+    [`${tasksPath}/${task.id}`, 'PATCH', { title: 'Renamed' }],
+    [`${tasksPath}/${task.id}`, 'PATCH', { completed: false }],
+    [`${tasksPath}/${task.id}`, 'DELETE', undefined],
   ]);
-  assert.equal(first.length, 1);
 });
 
-test('rejects blank additions and edits without changing existing tasks', () => {
-  const todos = [{ id: '1', title: 'Original', completed: false }];
-  for (const title of ['', ' \n\t ']) {
-    for (const type of ['add', 'edit']) {
-      assert.equal(updateTodos(todos, { type, id: '1', title }), todos);
-    }
-  }
-});
-
-test('edits, completes, reopens, and deletes only the selected task without reordering', () => {
-  const original = [
-    { id: '2', title: 'Second', completed: false },
-    { id: '1', title: 'First', completed: false },
-  ];
-  let todos = updateTodos(original, { type: 'edit', id: '1', title: ' Revised ' });
-  assert.deepEqual(
-    todos.map((todo) => todo.title),
-    ['Second', 'Revised'],
+test('reports the server request size limit on writes separately from transient failures', async () => {
+  storage.set(listKey, JSON.stringify(access));
+  mock.method(globalThis, 'fetch', async () => new Response(null, { status: 413 }));
+  await assert.rejects(
+    saveTodo(access, { type: 'add', title: 'x'.repeat(16_500) }),
+    TodoTitleTooLong,
   );
-  todos = updateTodos(todos, { type: 'toggle', id: '1' });
-  assert.deepEqual(todos, [original[0], { id: '1', title: 'Revised', completed: true }]);
+});
+
+test('keeps temporary failures and invalid responses distinct from empty lists', async () => {
+  const api = mock.method(globalThis, 'fetch', async () => new Response(null, { status: 503 }));
+  await assert.rejects(fetchTodos(access), /Todo API request failed/);
+  api.mock.mockImplementation(async () => Response.json({ tasks: [{ ...task, completed: 1 }] }));
+  await assert.rejects(fetchTodos(access), /Invalid tasks response/);
+  api.mock.mockImplementation(async () => Response.json({ tasks: [] }));
+  assert.deepEqual(await fetchTodos(access), []);
+});
+
+test('filters active and completed tasks without changing their order', () => {
+  const active = [task, { ...task, id: '3' }];
+  const completed = { ...task, id: '2', completed: true };
+  const todos = [active[0], completed, active[1]];
   assert.deepEqual(filterTodos(todos, 'All'), todos);
-  assert.deepEqual(filterTodos(todos, 'Active'), [todos[0]]);
-  assert.deepEqual(filterTodos(todos, 'Completed'), [todos[1]]);
-  todos = updateTodos(todos, { type: 'toggle', id: '1' });
-  assert.equal(filterTodos(todos, 'Completed').length, 0);
-  assert.equal(filterTodos(todos, 'Active').length, 2);
-  assert.deepEqual(updateTodos(todos, { type: 'delete', id: '1' }), [original[0]]);
-  assert.equal(original[1].title, 'First');
-  assert.equal(original[1].completed, false);
-});
-
-test('restores titles, order and completion after saving, including deletion and an empty list', () => {
-  storage();
-  assert.deepEqual(loadTodos(), { todos: [], storageWarning: false });
-  let todos = [
-    { id: '2', title: 'Second', completed: true },
-    { id: '1', title: 'First', completed: false },
-  ];
-  assert.equal(saveTodos(todos), true);
-  assert.deepEqual(loadTodos(), { todos, storageWarning: false });
-  todos = updateTodos(todos, { type: 'delete', id: '2' });
-  assert.equal(saveTodos(todos), true);
-  assert.deepEqual(loadTodos().todos, todos);
-  assert.equal(saveTodos([]), true);
-  assert.deepEqual(loadTodos(), { todos: [], storageWarning: false });
-});
-
-test('rejects malformed JSON, invalid task fields, and duplicate identities with a warning', () => {
-  const valid = { id: '1', title: 'Task', completed: false };
-  for (const value of [
-    '{broken',
-    'null',
-    '{}',
-    'true',
-    JSON.stringify([null]),
-    JSON.stringify([{ ...valid, id: '' }]),
-    JSON.stringify([{ ...valid, title: '  ' }]),
-    JSON.stringify([{ ...valid, completed: 'false' }]),
-    JSON.stringify([{ ...valid, title: 1 }]),
-    JSON.stringify([valid, valid]),
-    JSON.stringify([valid, {}]),
-  ]) {
-    storage(value);
-    assert.deepEqual(loadTodos(), { todos: [], storageWarning: true });
-    mock.restoreAll();
-  }
-});
-
-test('handles blocked storage access, read failures, and write failures without throwing', () => {
-  mock.property(globalThis, 'window', {
-    get localStorage() {
-      throw new Error('Storage blocked');
-    },
-  });
-  assert.deepEqual(loadTodos(), { todos: [], storageWarning: true });
-  assert.equal(saveTodos([]), false);
-  mock.restoreAll();
-  mock.property(globalThis, 'window', {
-    localStorage: {
-      getItem() {
-        throw new Error('Read failed');
-      },
-      setItem() {
-        throw new Error('Quota exceeded');
-      },
-    },
-  });
-  assert.deepEqual(loadTodos(), { todos: [], storageWarning: true });
-  assert.equal(saveTodos([{ id: '1', title: 'Still usable', completed: false }]), false);
+  assert.deepEqual(filterTodos(todos, 'Active'), active);
+  assert.deepEqual(filterTodos(todos, 'Completed'), [completed]);
 });
