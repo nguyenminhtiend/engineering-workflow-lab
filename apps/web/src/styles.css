@@ -52,6 +52,7 @@ body {
 .workflow-link {
   display: inline-block;
   margin-block-start: 1.75rem;
+  margin-inline-end: 0.5rem;
   border: 1px solid var(--color-border-accent);
   border-radius: 999px;
   padding: 0.6875rem 1rem;
@@ -141,6 +142,181 @@ body {
 .message-button:disabled {
   cursor: wait;
   opacity: 0.65;
+}
+
+.todos-page {
+  box-sizing: border-box;
+  min-block-size: 100svh;
+  padding: var(--space-page-inset);
+}
+
+.todos-layout {
+  display: grid;
+  gap: var(--space-24);
+  max-inline-size: 44rem;
+  margin-inline: auto;
+  padding-block: 1.5rem 3rem;
+}
+
+.todos-layout h1 {
+  margin: 0;
+  font-size: clamp(2rem, 7vw, 3rem);
+  letter-spacing: -0.04em;
+}
+
+.todos-layout h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.todos-layout p {
+  line-height: 1.6;
+}
+
+.todo-back {
+  justify-self: start;
+  color: inherit;
+  padding-block: 0.5rem;
+}
+
+.todos-layout button,
+.todos-layout input {
+  box-sizing: border-box;
+  min-block-size: 2.75rem;
+  border: 1px solid var(--color-border-accent);
+  border-radius: 0.5rem;
+  padding: 0.625rem 0.875rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.todos-layout button {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.todos-layout button:hover,
+.todo-filters button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--color-border-accent) 18%, transparent);
+}
+
+.todos-layout :focus-visible {
+  outline: 2px solid var(--color-border-accent);
+  outline-offset: 3px;
+}
+
+.todo-add,
+.todo-edit {
+  display: grid;
+  gap: 0.625rem;
+  min-inline-size: 0;
+}
+
+.todo-add label,
+.todo-edit label {
+  font-weight: 600;
+}
+
+.todo-add-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.todo-add-controls input {
+  flex: 1 1 14rem;
+  min-inline-size: 0;
+}
+
+.todo-add-controls button {
+  flex: 0 0 auto;
+}
+
+.todo-edit input {
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.todo-add [role="alert"],
+.todo-edit [role="alert"] {
+  margin: 0;
+  font-weight: 600;
+}
+
+.todo-filters,
+.todo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.todo-filters {
+  margin: 1rem 0 0;
+  border: 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+
+.todo-filters legend {
+  padding: 0;
+  margin-block-end: 0.5rem;
+}
+
+.todo-filters button[aria-pressed="true"] {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.todo-summary {
+  margin-block: 1rem;
+}
+
+.todo-list {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.todo-item,
+.todo-notice,
+.todo-empty {
+  border: 1px solid var(--color-border-accent);
+  border-radius: 0.75rem;
+  padding: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.todo-item {
+  display: grid;
+  gap: 0.75rem;
+  min-inline-size: 0;
+}
+
+.todo-check {
+  display: flex;
+  align-items: start;
+  gap: 0.75rem;
+  cursor: pointer;
+  line-height: 1.6;
+}
+
+.todo-check input {
+  flex: 0 0 auto;
+  inline-size: 1.25rem;
+  min-block-size: 1.25rem;
+  margin: 0.2rem 0 0;
+  accent-color: var(--color-border-accent);
+}
+
+.todo-check span {
+  min-inline-size: 0;
+}
+
+.todo-completed {
+  text-decoration: line-through;
 }
 
 @media (min-width: 56rem) {
