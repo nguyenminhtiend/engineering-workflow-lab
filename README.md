@@ -20,7 +20,7 @@ Open the URL printed by Vite. The web app lives in `apps/web` and the API in `ap
 | `pnpm test` | Runs the Node test suites in `apps/web` and `apps/api` |
 | `pnpm build` | Builds with Vite and validates the deployable Cloudflare output |
 
-GitHub Actions runs `pnpm tokens:check` and these checks in the `validate` job on PRs into `master`.
+On PRs into `master`, GitHub Actions runs these checks only for the app the PR changes. **CI web** runs `pnpm tokens:check`, lint, and the web checks when `apps/web`, `tokens`, or `scripts` change. It also runs when `apps/api/src`, `apps/api/cloudflare.config.ts`, or `apps/api/package.json` change, because the web tests and Vite config import them. **CI API** runs lint and the API checks when `apps/api` changes. A change to a shared root file (`package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.node-version`, or `biome.json`) runs both. A PR that changes neither app runs no CI.
 
 ## Agentic development
 
@@ -44,9 +44,9 @@ After approval, run `pnpm --silent tokens:figma` and ask the Figma connector to 
 
 ## Deployment setup
 
-The **Deploy web** GitHub Actions workflow publishes the `engineering-workflow-lab` Worker after a PR merges into the repository's default branch. The deployment step prints the `workers.dev` URL.
+The **Deploy web** GitHub Actions workflow publishes the `engineering-workflow-lab` Worker after a PR merges into the repository's default branch. The deployment step prints the `workers.dev` URL. **Deploy API** publishes the API Worker after a push to the default branch. Each deploy runs only when its app folder, a shared root file other than `biome.json`, or its own workflow file changes.
 
-1. Enable GitHub Actions. If your GitHub plan supports branch protection, require a PR and the `validate` check once that check has appeared. [GitHub branch protection](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
+1. Enable GitHub Actions. If your GitHub plan supports branch protection, require a PR. Do not require the CI checks. A workflow skipped by its path filter never reports a result, so a required check would block the PR. [GitHub branch protection](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
 2. Enable a `workers.dev` subdomain and create an API token using the **Edit Cloudflare Workers** template. Scope the token to the account that will host the Worker. [Workers subdomains](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/) · [Cloudflare API token setup](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/#1-create-an-api-token)
 3. Under **Settings → Secrets and variables → Actions** in the GitHub repository, add `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` as repository secrets. [GitHub Actions secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets)
 

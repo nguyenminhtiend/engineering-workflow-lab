@@ -3,6 +3,13 @@ name: Deploy API
 on:
   push:
     branches: [master]
+    paths:
+      - apps/api/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .node-version
+      - .github/workflows/cd-api.yml
 
 permissions:
   contents: read

@@ -3,6 +3,13 @@ name: Deploy web
 on:
   pull_request_target:
     types: [closed]
+    paths:
+      - apps/web/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .node-version
+      - .github/workflows/cd.yml
 
 permissions:
   contents: read

@@ -1,14 +1,22 @@
-name: CI
+name: CI API
 
 on:
   pull_request:
     branches: [master]
+    paths:
+      - apps/api/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .node-version
+      - biome.json
+      - .github/workflows/ci-api.yml
 
 permissions:
   contents: read
 
 jobs:
-  validate:
+  validate-api:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -22,8 +30,7 @@ jobs:
       - uses: pnpm/action-setup@v6
 
       - run: pnpm install --frozen-lockfile
-      - run: pnpm tokens:check
       - run: pnpm lint
-      - run: pnpm typecheck
-      - run: pnpm test
-      - run: pnpm build
+      - run: pnpm --dir apps/api typecheck
+      - run: pnpm --dir apps/api test
+      - run: pnpm --dir apps/api build
