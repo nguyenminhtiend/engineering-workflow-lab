@@ -43,7 +43,7 @@ test('returns a bounded JSON error when the API binding fails', async () => {
 });
 
 test('serves pages and assets without calling the API', async () => {
-  for (const path of ['/', '/assets/main.js', '/apiary']) {
+  for (const path of ['/', '/todos', '/todos/', '/assets/main.js', '/apiary']) {
     const request = new Request(`https://web.example${path}`);
     const asset = new Response('Static asset');
     const response = await worker.fetch(request, {

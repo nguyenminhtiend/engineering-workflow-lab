@@ -7,6 +7,7 @@ export default defineConfig({
     compatibilityDate: '2026-11-15',
     workersDev: true,
     assets: {
+      notFoundHandling: 'single-page-application',
       runWorkerFirst: ['/api/*'],
     },
     env: {
