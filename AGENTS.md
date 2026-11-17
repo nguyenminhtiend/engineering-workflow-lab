@@ -34,10 +34,11 @@ Stop and ask the human at each of these points. Do not go on in the same turn. O
 
 - A high-risk plan, before any edit.
 - Risk goes up, or the scope grows into high risk, during the work.
-- You want to reject or defer a `critical` or `high` finding. Use the reviewer's severity; lowering it counts as rejecting it.
+- You want to reject or defer a `critical` or `high` finding. Use the reviewer's severity, or the higher one if reviewers disagree; lowering it counts as rejecting it.
 - Findings are still open after two fix rounds.
 - A required check failed or was skipped, or a required reviewer was not available, and you want to go on.
-- Before you push or open a PR, unless the human already allowed it in this session.
+- Before you push or open a PR, unless the human already allowed it in this conversation.
+- Auto-merge is on for an open PR you need to push to, or you cannot tell.
 
 End the message with this block so it is easy to see:
 
@@ -61,6 +62,6 @@ Reply "approve", or tell me what to change.
 - Before you push or open a PR, show the diff, findings, and validation, and get approval as described in Human approval.
 - Never push to the default branch or force-push shared work.
 - Do not change repository settings, branch protection, rulesets, required checks, secrets, or Actions settings. Do not use admin or bypass flags.
-- Before you push to an open PR, check that auto-merge is off. If it is on, stop and ask the owner.
+- Before you push to an open PR, check that auto-merge is off. If it is on, or you cannot tell, stop and ask the owner.
 - Agents never merge a PR or turn on auto-merge. The owner merges every PR. Only the owner can change this rule.
 - GitHub Actions deploys after merge. Agents do not deploy by hand. They do not mark a Linear issue Done because of a merge or a local run.
