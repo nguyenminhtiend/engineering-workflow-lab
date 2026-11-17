@@ -24,19 +24,17 @@ GitHub Actions runs `pnpm tokens:check` and these checks in the `validate` job o
 
 ## Agentic development
 
-Use `/feature-workflow <request or Linear issue>` in Claude Code or `$feature-workflow <request or Linear issue>` in Codex. Both tools share the same skills. [AGENTS.md](AGENTS.md) holds the risk, approval, review, and merge rules. Agents never merge; the owner merges every PR.
+Use `/feature-workflow <request or Linear issue>` in Claude Code or `$feature-workflow <request or Linear issue>` in Codex. Both tools share the same skills. The [feature-workflow](.agents/skills/feature-workflow/SKILL.md) skill holds the risk, approval, and review steps, so they load only when you run it. [AGENTS.md](AGENTS.md) keeps the project conventions, checks, and hard rules for every session. Agents never merge; the owner merges every PR.
 
-The main agent plans, builds, and fixes in your own session, so it uses your session model. Read-only reviewer agents set their own model and effort in `.claude/agents/` and `.codex/agents/`. Codex reviewers keep the session model and set only effort.
+The main agent plans, builds, and fixes in your own session, so it uses your session model. Low-risk changes get only the main agent's own review. Medium- and high-risk changes get one read-only `reviewer`. The reviewer reviews against a review scope agreed in the plan, discusses its findings with the main agent for up to two rounds, and gives a final verdict. Policy changes, such as edits to `AGENTS.md`, skills, or agent config, are reviewed by you.
 
 | Step | Who | Claude Code | Codex |
 | --- | --- | --- | --- |
 | Plan, build, fix, open PR | Main agent | Your session model and effort | Your session model and effort |
-| Security review | `review-security` | `opus` at `xhigh` | Session model at `xhigh` |
-| Architecture review | `review-architecture` | `opus` at `high` | Session model at `high` |
-| Frontend, backend, testing review | `review-frontend`, `review-backend`, `review-testing` | `sonnet` at `high` | Session model at `high` |
-| Approve plan, publish, merge | You | — | — |
+| Review (medium and high risk) | `reviewer` | `opus` at `high` | Session model at `high` |
+| Approve plan, read policy diffs, publish, merge | You | — | — |
 
-In Claude Code, the `CLAUDE_CODE_EFFORT_LEVEL` environment variable overrides every reviewer's effort, so keep it unset. `CLAUDE_CODE_SUBAGENT_MODEL` does not change these reviewers, because each one sets its own model.
+In Claude Code, the `CLAUDE_CODE_EFFORT_LEVEL` environment variable overrides the reviewer's effort, so keep it unset. `CLAUDE_CODE_SUBAGENT_MODEL` does not change the reviewer, because it sets its own model.
 
 ## Design tokens
 
