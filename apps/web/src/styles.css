@@ -201,6 +201,11 @@ body {
   background: color-mix(in srgb, var(--color-border-accent) 18%, transparent);
 }
 
+.todos-layout [aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.65;
+}
+
 .todos-layout :focus-visible {
   outline: 2px solid var(--color-border-accent);
   outline-offset: 3px;
@@ -287,6 +292,10 @@ body {
   border-radius: 0.75rem;
   padding: 1rem;
   overflow-wrap: anywhere;
+}
+
+.todo-notice p {
+  margin-block: 0 0.75rem;
 }
 
 .todo-item {
