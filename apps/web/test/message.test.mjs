@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, mock, test } from 'node:test';
-import { fetchMessage } from '../src/message.ts';
+import { fetchMessage } from '../src/welcome/message.ts';
 
 afterEach(() => mock.restoreAll());
 

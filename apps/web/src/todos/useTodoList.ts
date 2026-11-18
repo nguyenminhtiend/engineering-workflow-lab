@@ -8,26 +8,40 @@ import {
   ListStorageUnavailable,
   saveTodo,
   TodoTitleTooLong,
-} from './todo-api';
-import type { Todo, TodoAction } from './todos';
+} from './todo-api.ts';
+import { applySavedAction, type Todo, type TodoAction } from './todos.ts';
 
-const saveErrors = {
+export type Pending = 'load' | 'save';
+export type AccessProblem = 'lost' | 'changed';
+
+const saveErrors: Record<TodoAction['type'], string> = {
   add: 'Couldn’t confirm the new task was saved. Refresh tasks before trying again.',
   edit: 'Couldn’t save the task title. Try saving again or refresh tasks.',
   'set-completed': 'Couldn’t change the task status. Try again or refresh tasks.',
   delete: 'Couldn’t confirm the task was deleted. Refresh tasks before trying again.',
 };
 
+function failureMessage(error: unknown, fallback: string): string {
+  if (error instanceof ListStorageUnavailable) {
+    return 'Allow browser storage for this site and try again to keep access to your list.';
+  }
+  if (error instanceof TodoTitleTooLong) {
+    return 'This title is too long. Shorten it and try again.';
+  }
+  return fallback;
+}
+
 export function useTodoList() {
   const access = useRef<ListAccess | null>(null);
   const running = useRef(false);
-  const [pending, setPending] = useState<'load' | 'save' | null>('load');
-  const [accessProblem, setAccessProblem] = useState<'lost' | 'changed' | null>(null);
+  const [pending, setPending] = useState<Pending | null>('load');
+  const [accessProblem, setAccessProblem] = useState<AccessProblem | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [todos, setTodos] = useState<Todo[] | null>(null);
 
+  /** Runs one operation at a time and turns its errors into UI state. */
   const run = useCallback(
-    async (kind: 'load' | 'save', operation: () => Promise<void>, message: string) => {
+    async (kind: Pending, operation: () => Promise<void>, fallbackMessage: string) => {
       if (running.current) return false;
       running.current = true;
       setPending(kind);
@@ -40,14 +54,8 @@ export function useTodoList() {
           setAccessProblem('lost');
         } else if (error instanceof ListAccessChanged) {
           setAccessProblem('changed');
-        } else if (error instanceof ListStorageUnavailable) {
-          setFailure(
-            'Allow browser storage for this site and try again to keep access to your list.',
-          );
-        } else if (error instanceof TodoTitleTooLong) {
-          setFailure('This title is too long. Shorten it and try again.');
         } else {
-          setFailure(message);
+          setFailure(failureMessage(error, fallbackMessage));
         }
         return false;
       } finally {
@@ -90,16 +98,8 @@ export function useTodoList() {
     return run(
       'save',
       async () => {
-        const result = await saveTodo(current, action);
-        setTodos((previous) => {
-          if (!previous) return previous;
-          if (!result && action.type === 'delete') {
-            return previous.filter((todo) => todo.id !== action.id);
-          }
-          if (!result) return previous;
-          if (action.type === 'add') return [result, ...previous];
-          return previous.map((todo) => (todo.id === result.id ? result : todo));
-        });
+        const saved = await saveTodo(current, action);
+        setTodos((previous) => previous && applySavedAction(previous, action, saved));
       },
       saveErrors[action.type],
     );

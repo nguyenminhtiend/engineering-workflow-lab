@@ -1,3 +1,4 @@
+import { isRecord } from '../is-record.ts';
 import { isTodo, type Todo, type TodoAction } from './todos.ts';
 
 export type ListAccess = { id: string; credential: string };
@@ -10,16 +11,16 @@ export class ListAccessChanged extends Error {}
 export class ListStorageUnavailable extends Error {}
 export class TodoTitleTooLong extends Error {}
 
+const LIST_ID_PATTERN = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+const CREDENTIAL_PATTERN = /^[a-f0-9]{64}$/i;
+
 function isListAccess(value: unknown): value is ListAccess {
   return (
-    typeof value === 'object' &&
-    value !== null &&
-    'id' in value &&
+    isRecord(value) &&
     typeof value.id === 'string' &&
-    /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value.id) &&
-    'credential' in value &&
+    LIST_ID_PATTERN.test(value.id) &&
     typeof value.credential === 'string' &&
-    /^[a-f0-9]{64}$/i.test(value.credential)
+    CREDENTIAL_PATTERN.test(value.credential)
   );
 }
 
@@ -86,13 +87,7 @@ export function acquireListAccess(current: ListAccess | null = null, replace = f
 export async function fetchTodos(access: ListAccess): Promise<Todo[]> {
   const response = await request('/tasks', 'GET', access);
   const data: unknown = await response.json();
-  if (
-    typeof data !== 'object' ||
-    data === null ||
-    !('tasks' in data) ||
-    !Array.isArray(data.tasks) ||
-    !data.tasks.every(isTodo)
-  ) {
+  if (!isRecord(data) || !Array.isArray(data.tasks) || !data.tasks.every(isTodo)) {
     throw new Error('Invalid tasks response');
   }
   return data.tasks;
@@ -125,7 +120,7 @@ async function writeTodo(access: ListAccess, action: TodoAction): Promise<Todo |
           action.type === 'edit' ? { title: action.title.trim() } : { completed: action.completed },
         );
   const data: unknown = await response.json();
-  if (typeof data !== 'object' || data === null || !('task' in data) || !isTodo(data.task)) {
+  if (!isRecord(data) || !isTodo(data.task)) {
     throw new Error('Invalid task response');
   }
   return data.task;
