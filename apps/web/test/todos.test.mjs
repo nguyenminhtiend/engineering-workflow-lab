@@ -8,8 +8,8 @@ import {
   ListStorageUnavailable,
   saveTodo,
   TodoTitleTooLong,
-} from '../src/todo-api.ts';
-import { filterTodos } from '../src/todos.ts';
+} from '../src/todos/todo-api.ts';
+import { applySavedAction, filterTodos } from '../src/todos/todos.ts';
 
 const listKey = 'engineering-workflow-lab.todo-list.v1';
 const legacyKey = 'engineering-workflow-lab.todos.v1';
@@ -151,4 +151,22 @@ test('filters active and completed tasks without changing their order', () => {
   assert.deepEqual(filterTodos(todos, 'All'), todos);
   assert.deepEqual(filterTodos(todos, 'Active'), active);
   assert.deepEqual(filterTodos(todos, 'Completed'), [completed]);
+});
+
+test('applies confirmed saves to the list in place', () => {
+  const other = { ...task, id: '2', title: 'Other' };
+  const added = { ...task, id: '3', title: 'Added' };
+  const renamed = { ...task, title: 'Renamed' };
+  const todos = [task, other];
+  assert.deepEqual(applySavedAction(todos, { type: 'add', title: 'Added' }, added), [
+    added,
+    task,
+    other,
+  ]);
+  assert.deepEqual(applySavedAction(todos, { type: 'edit', id: '1', title: 'Renamed' }, renamed), [
+    renamed,
+    other,
+  ]);
+  assert.deepEqual(applySavedAction(todos, { type: 'delete', id: '1' }, null), [other]);
+  assert.equal(applySavedAction(todos, { type: 'edit', id: '1', title: 'x' }, null), todos);
 });

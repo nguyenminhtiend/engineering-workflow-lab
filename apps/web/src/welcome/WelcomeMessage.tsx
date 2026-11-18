@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { fetchMessage } from './message';
+import { fetchMessage } from './message.ts';
 
 type MessageState =
   | { status: 'loading' }
