@@ -24,15 +24,16 @@ On PRs into `master`, GitHub Actions runs these checks only for the app the PR c
 
 ## Agentic development
 
-Use `/feature-workflow <request or Linear issue>` in Claude Code or `$feature-workflow <request or Linear issue>` in Codex. Both tools share the same skills. The [feature-workflow](.agents/skills/feature-workflow/SKILL.md) skill holds the risk, approval, and review steps, so they load only when you run it. [AGENTS.md](AGENTS.md) keeps the project conventions, checks, and hard rules for every session. Agents never merge; the owner merges every PR.
+Use `/feature-workflow <request or Linear issue>` in Claude Code or `$feature-workflow <request or Linear issue>` in Codex. Both tools share the same skills. The [feature-workflow](.agents/skills/feature-workflow/SKILL.md) skill holds the risk, approval, and review steps, so they load only when you run it. [AGENTS.md](AGENTS.md) keeps the project conventions, checks, and hard rules for every session. For low- and medium-risk work, the main agent opens the PR, waits for CI, and merges it, which deploys to production. You merge high-risk and policy PRs.
 
 The main agent plans, builds, and fixes in your own session, so it uses your session model. Low-risk changes get only the main agent's own review. Medium- and high-risk changes get one read-only `reviewer`. The reviewer reviews against a review scope agreed in the plan, discusses its findings with the main agent for up to two rounds, and gives a final verdict. Policy changes, such as edits to `AGENTS.md`, skills, or agent config, are reviewed by you.
 
 | Step | Who | Claude Code | Codex |
 | --- | --- | --- | --- |
-| Plan, build, fix, open PR | Main agent | Your session model and effort | Your session model and effort |
+| Plan, build, fix, open PR, fix CI | Main agent | Your session model and effort | Your session model and effort |
+| Merge after CI (low and medium risk) | Main agent | — | — |
 | Review (medium and high risk) | `reviewer` | `opus` at `high` | Session model at `high` |
-| Approve plan, read policy diffs, publish, merge | You | — | — |
+| Approve high-risk and policy plans, read policy diffs, merge high-risk and policy PRs | You | — | — |
 
 In Claude Code, the `CLAUDE_CODE_EFFORT_LEVEL` environment variable overrides the reviewer's effort, so keep it unset. `CLAUDE_CODE_SUBAGENT_MODEL` does not change the reviewer, because it sets its own model.
 

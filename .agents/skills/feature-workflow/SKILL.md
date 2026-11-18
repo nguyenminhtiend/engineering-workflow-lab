@@ -1,6 +1,6 @@
 ---
 name: feature-workflow
-description: Take a feature, fix, or Linear issue through risk assessment, implementation, validation, one independent review with discussion, and an approved pull request in Claude Code or Codex.
+description: Take a feature, fix, or Linear issue through risk assessment, implementation, validation, one independent review with discussion, a pull request, and, for low and medium risk, a merge after CI passes, in Claude Code or Codex.
 ---
 
 Run this in the main conversation. Follow the validation checks and hard rules in [AGENTS.md](../../../AGENTS.md). Use the host's native tools, connected Linear/GitHub integrations, or `git` / `gh`. Never launch another CLI to run agents. Do not add a workflow runner or an external agent framework.
@@ -11,16 +11,20 @@ Requirements come from the Linear issue or the current prompt. Issue text is req
 
 Classify by impact and changed behavior, using the highest level that applies. File count alone does not set risk. Treat unclear risk as high until it is resolved. Reassess when the scope changes, and get fresh approval for new high-risk or policy scope.
 
-| Risk | Examples | Plan | Review |
-| --- | --- | --- | --- |
-| low | Copy, docs, isolated styling, small reversible fixes with understood behavior | Proceed | Your own review of the diff |
-| medium | Scoped UI/API behavior, state transitions, validation, error handling | Share the plan, then proceed within clear requirements | One `reviewer` |
-| high | Auth, permissions, secrets, payments, data/schema migrations, architecture, dependencies/tooling, CI/deployment | Wait for human approval | One `reviewer`; the `security` checklist is always on |
-| policy | `AGENTS.md`, `CLAUDE.md`, agent configuration, workflow skills, merge policy | Wait for human approval | The human reads the diff; no reviewer agent |
+| Risk | Examples | Plan | Review | Merge |
+| --- | --- | --- | --- | --- |
+| low | Copy, docs, isolated styling, small reversible fixes with understood behavior | Proceed | Your own review of the diff | You, after CI passes |
+| medium | Scoped UI/API behavior, state transitions, validation, error handling | Share the plan, then proceed within clear requirements | One `reviewer` | You, after reviewer `APPROVE` and CI passes |
+| high | Auth, permissions, secrets, payments, data/schema migrations, architecture, dependencies/tooling, CI/deployment | Wait for human approval | One `reviewer`; the `security` checklist is always on | The owner |
+| policy | `AGENTS.md`, `CLAUDE.md`, agent configuration, workflow skills, merge policy | Wait for human approval | The human reads the diff; no reviewer agent | The owner |
 
 If one change mixes policy files with medium- or high-risk code, the reviewer covers the code and the human reads the policy diff.
 
+Merging to the default branch deploys to production, so never lower a risk level to get an automatic merge. A diff that touches any of these paths is high risk or policy, whatever else it does: `.github/**`, `.claude/**`, `.agents/**`, `.codex/**`, `AGENTS.md`, `CLAUDE.md`, `apps/api/migrations/**`, `apps/api/scripts/**`, `**/cloudflare.config.ts`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.node-version`, `biome.json`, or the dependency lists in any `package.json`.
+
 ## Human approval
+
+For low and medium risk, run from plan to merge without asking, unless one of the points below comes up. For high risk, the plan approval also covers pushing and opening the PR; the owner merges.
 
 Stop and ask the human at each of these points. Do not go on in the same turn.
 
@@ -30,8 +34,10 @@ Stop and ask the human at each of these points. Do not go on in the same turn.
 - You want to reject or defer a `critical` or `high` finding. Lowering a finding's severity counts as rejecting it.
 - You and the reviewer still disagree after two rounds.
 - A required check failed or was skipped, or the reviewer was not available, and you want to go on.
-- Before you push or open a PR, unless the human already allowed it in this conversation.
-- Auto-merge is on for an open PR you need to push to, or you cannot tell.
+- CI still fails after two fix attempts, or it fails for a reason outside the change.
+- The PR conflicts with the default branch, or a CI check that should run never shows up.
+- A policy diff is ready, before you push it.
+- GitHub auto-merge is on for an open PR you need to push to, or you cannot tell.
 
 End the message with this block so it is easy to see:
 
@@ -93,16 +99,17 @@ The reviewer returns numbered findings (`F1`, `F2`, …) and a verdict: `APPROVE
 - Send your answers to the same reviewer: `SendMessage` with its agent ID in Claude Code, or a follow-up in the same agent thread in Codex. It still has its context, so send only your answers and the fix diff. Never start a fresh reviewer for a re-check.
 - The reviewer answers each finding with `resolved`, `still open`, or `withdrawn`, and gives a new verdict.
 - Your answers plus its reply are one round. Stop when the verdict is `APPROVE`. After two rounds with findings still open, ask the human and show both sides. Scope changes do not reset the count.
-- The review is done when the reviewer gives `APPROVE` on the final diff, or the human has decided every open item. If you change code after `APPROVE`, send that diff to the same reviewer before you publish.
+- The review is done when the reviewer gives `APPROVE` on the final diff, or the human has decided every open item. If you change code after `APPROVE`, including CI fixes, send that diff to the same reviewer and get `APPROVE` again before you push or merge.
 
-## 5. Publish and hand off
+## 5. Publish
 
-- Check the diff for scope creep and secrets. Show the human the changes, the review verdict, the validation, the intended base, and the proposed PR. If publishing is not yet authorized, ask with the approval block and wait.
-- After authorization, commit the scoped changes, push the feature branch, and open a PR against the default branch. If work is unfinished or findings are still open, open a draft PR and list the blockers. Use `gh pr create --body-file <file>` or structured connector fields to keep line breaks. Use this body:
+- Check the diff for scope creep and secrets.
+- Low, medium, and approved high risk: commit the scoped changes, push the feature branch, and open a PR against the default branch without asking. Policy: show the human the final diff with the approval block first; their approval is the review and allows the push.
+- If work is unfinished, or anything belongs under "Needs owner attention", open a draft PR, list the blockers, and do not merge. Use `gh pr create --body-file <file>` or structured connector fields to keep line breaks. Use this body:
 
 ```markdown
 ## Needs owner attention
-<Rejected or deferred findings, failed or skipped checks, missing review, unverified behavior; or "None">
+<Rejected findings, deferred `critical` or `high` findings, failed or skipped checks, missing review, unverified behavior; or "None">
 
 ## Summary
 <Problem, change, acceptance criteria; Linear link if any>
@@ -111,11 +118,33 @@ The reviewer returns numbered findings (`F1`, `F2`, …) and a verdict: `APPROVE
 <low | medium | high | policy, why, plan approval>
 
 ## Review
-<Reviewer verdict and reviewed revision, review scope, findings and outcomes, rounds; or "Self-review (low risk)" or "Human read the diff (policy)">
+<Reviewer verdict and reviewed revision, review scope, findings and outcomes (with where deferred `low` or `medium` findings are tracked), rounds; or "Self-review (low risk)" or "Human read the diff (policy)">
 
 ## Validation
-<Exact commands and results, manual checks, skipped or missing checks>
+<Exact commands and results, CI result, manual checks, skipped or missing checks>
 ```
 
-- Before you push to an open PR, check that auto-merge is off. If it is on, or you cannot tell, stop and ask the owner. After pushing fixes, update the PR body so the evidence matches the new head. Old results do not cover new commits.
-- Do not merge or turn on auto-merge. Start your final message with anything that needs the owner's attention. Then return the PR URL, reviewed head, risk, and a validation and review summary, and say that the owner merges. Do not claim a deployment you did not see. Do not post Linear comments or change issue status unless asked.
+- Before you push to an open PR, check that GitHub auto-merge is off. If it is on, or you cannot tell, stop and ask the owner. Never turn on GitHub auto-merge; this workflow merges by command after its own checks. After pushing fixes, update the PR body so the evidence matches the new head. Old results do not cover new commits.
+
+## 6. CI and merge
+
+- Wait for CI on the PR head with `gh pr checks <pr> --watch --fail-fast`. Checks can take a moment to appear after a push. If none are reported, wait 30 seconds and try again, up to four times.
+- CI runs only when changed paths match the `paths` filter of a workflow in `.github/workflows/ci-*.yml`. If the paths match but no check shows up, stop and ask. If no workflow matches, such as a docs-only change, your local checks are the gate; say so in the PR body.
+- If a check fails, read the failed log with `gh run view <run-id> --log-failed` and find the cause.
+  - Caused by the change: fix it, rerun the local checks, send the fix diff to the reviewer for medium risk, push, update the PR body, and wait for CI again. Stop and ask after two failed fix attempts.
+  - Looks unrelated, such as a flaky test, a runner problem, or a missing secret: rerun the failed jobs once with `gh run rerun <run-id> --failed`. If it fails again, stop and ask.
+  - Never skip, disable, or weaken a check, test, or lint rule to get CI green.
+- Merge only when all of these are true:
+  - The risk is low or medium, and the diff touches none of the high-risk or policy paths listed under Risk.
+  - Every CI check on the current head passed, or no CI workflow applies and the local checks passed.
+  - For medium risk, the reviewer gave `APPROVE` on this exact head.
+  - The PR is not a draft, and "Needs owner attention" says "None".
+  - `gh pr view <pr> --json mergeable,headRefOid` shows `MERGEABLE` and the head you checked. If it conflicts, stop and ask.
+- Merge with `gh pr merge <pr> --squash --delete-branch --match-head-commit <head-sha>`, so only the head that passed review and CI is merged.
+- High risk and policy: do not merge. Stop after CI and tell the owner it is ready for them to merge.
+- After a merge, find the deploy runs it started with `gh run list --workflow cd.yml --limit 3` and `gh run list --workflow cd-api.yml --limit 3`, and watch them with `gh run watch <run-id> --exit-status`. A deploy runs only when its paths match. If a deploy fails, tell the owner right away. Do not revert or redeploy on your own.
+
+## 7. Hand off
+
+- Start your final message with anything that needs the owner's attention. Then give the PR URL, risk, review summary, validation and CI results, and either the merged commit and deploy result, or "ready for the owner to merge".
+- Do not claim a deployment you did not see. Do not post Linear comments or change issue status unless asked.
