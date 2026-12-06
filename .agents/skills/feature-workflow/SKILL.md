@@ -22,7 +22,7 @@ Run in the main local conversation. Follow [AGENTS.md](../../../AGENTS.md) and t
 ## 3. Pull request and independent review
 
 - Use the PR template and include testing evidence, risk, breaking changes and deployment/migration considerations. Open a PR when requested; otherwise provide a handoff for the developer.
-- Native Codex GitHub review runs independently of this skill and Actions. The developer enables automatic reviews in Codex settings or comments `@codex review` on the PR. Use a focused review comment when needed.
+- The Claude review workflow reviews every non-draft PR push and the `Approval gate` status enforces the risk policy in [AI review](../../../docs/ai-review.md). Fix blocking findings, or let an authorized reviewer `/accept` false positives. Native Codex GitHub review runs independently of this skill and Actions. The developer enables automatic reviews in Codex settings or comments `@codex review` on the PR. Use a focused review comment when needed.
 - Check CI for the current head. A missing, skipped, canceled or failed required check is not a pass. No AI findings does not establish correctness.
 
 ## 4. Investigate and repair
@@ -34,7 +34,7 @@ Run in the main local conversation. Follow [AGENTS.md](../../../AGENTS.md) and t
 
 ## 5. Human approval and merge
 
-- Every PR requires an independent human approval of the final change, including policy changes. The author cannot approve their own PR. Bots and local reviewers do not satisfy this requirement.
+- Human approvals follow the risk policy: LOW none, MEDIUM one, HIGH two including a code owner, all on the final commit. Policy changes are HIGH. The author cannot approve their own PR. Bots and local reviewers do not satisfy this requirement.
 - Never submit a GitHub approval, enable auto-merge, bypass a gate or merge a PR. The human verifies the latest commit, required checks, CODEOWNERS and resolved findings, then merges through GitHub.
 - Merging currently deploys production. Report the handoff accurately; do not claim deployed/healthy without live evidence.
 

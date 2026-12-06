@@ -24,7 +24,7 @@
 ## Review handoff
 
 - [ ] Self-reviewed the final diff and supplied validation evidence.
-- [ ] Investigated Codex/CI findings; justified false positives in their threads.
+- [ ] Investigated Claude review, Codex and CI findings; fixed blocking findings or had an authorized reviewer `/accept` them with a justification.
 - [ ] Recorded latest reviewed commit and review limits below.
 
 Latest head SHA and Codex review/task link:
