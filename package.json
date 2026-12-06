@@ -13,7 +13,8 @@
     "lint": "biome check --error-on-warnings .",
     "lint:fix": "biome check --write .",
     "typecheck": "pnpm --recursive typecheck",
-    "test": "pnpm --recursive test",
+    "test": "pnpm test:ci && pnpm --recursive test",
+    "test:ci": "node --test scripts/ci.test.mjs",
     "build": "pnpm --recursive build"
   },
   "devDependencies": {
