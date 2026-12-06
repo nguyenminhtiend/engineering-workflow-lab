@@ -3,3 +3,7 @@ packages:
 
 ignoredBuiltDependencies:
   - workerd
+
+overrides:
+  # GHSA-37g9-w4hg-h9qr: Cloudflare development tooling still resolves ws 8.21.0.
+  "ws@>=8.0.0 <8.23.0": 8.23.0
