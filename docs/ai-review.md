@@ -2,7 +2,7 @@
 
 Claude Code reviews every non-draft PR into `master` in GitHub Actions. A deterministic gate turns its result, the change's risk and human approvals into one required status. Claude can find problems and raise risk. It cannot approve, lower risk, change code or merge. Humans merge every PR.
 
-The demo workflow uses the `haiku` model alias for both the main review and verification subagents. The workflow forces the subagent model so agent definitions cannot select a more expensive model.
+The demo workflow uses `claude-sonnet-5-5` for both the main review and verification subagents. The workflow forces the subagent model so agent definitions cannot override the selected model. Review depth and human approval requirements still follow the PR's risk level.
 
 ## How it works
 
