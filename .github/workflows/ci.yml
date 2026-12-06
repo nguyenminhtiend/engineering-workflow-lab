@@ -15,6 +15,23 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: Detect affected apps
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      apps: ${{ steps.changes.outputs.apps }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .node-version
+      - id: changes
+        run: node scripts/ci.mjs changes
+
   quality:
     name: Formatting, lint and tokens
     runs-on: ubuntu-24.04
@@ -29,17 +46,20 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm test:ci
       - run: pnpm tokens:check
       - run: pnpm lint
 
   apps:
     name: Validate ${{ matrix.app }}
+    needs: changes
+    if: needs.changes.outputs.apps != '[]'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        app: [web, api]
+        app: ${{ fromJSON(needs.changes.outputs.apps) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -128,12 +148,17 @@ jobs:
   required:
     name: CI required
     if: always()
-    needs: [quality, apps, dependencies, secrets, static-analysis]
+    needs: [changes, quality, apps, dependencies, secrets, static-analysis]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
-      - name: Require every validation job to succeed
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .node-version
+      - name: Require every selected validation job to succeed
         env:
-          RESULTS: ${{ toJSON(needs.*.result) }}
-        run: |
-          node -e 'const r = JSON.parse(process.env.RESULTS); if (r.length !== 5 || r.some(v => v !== "success")) { console.error(r); process.exit(1); }'
+          NEEDS: ${{ toJSON(needs) }}
+        run: node scripts/ci.mjs required
