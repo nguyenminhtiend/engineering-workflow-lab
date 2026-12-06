@@ -1,0 +1,4 @@
+# Owners must have write access. Replace/add maintainers as the team grows.
+# A PR author cannot approve their own PR; add another human owner before
+# requiring code-owner approval for PRs authored by this owner.
+* @nguyenminhtiend

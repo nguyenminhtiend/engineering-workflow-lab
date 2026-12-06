@@ -3,4 +3,11 @@ dist/
 .cloudflare/
 .pnpm-store/
 .DS_Store
+# cf/Vite can load deployment credentials from local environment files.
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
 /.workflow/runtime/
