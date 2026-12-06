@@ -15,7 +15,7 @@
 - Add meaningful regression tests for changed behavior, especially authorization, persistence, failure paths and concurrency. Reuse the existing unit and Worker/D1 integration suites.
 - Validate untrusted input server-side, scope task queries by list ID, use bound SQL parameters and preserve atomic writes. Never log bearer credentials, task contents or private storage errors.
 - Keep secrets out of source, prompts, PR comments and logs. PR CI gets no deployment credentials; never execute PR code in a privileged `pull_request_target` job.
-- Do not run AI agents in Actions, require an OpenAI API key, create automatic commits, approve PRs, enable auto-merge or merge. Humans approve and merge every PR.
+- The only AI agent in Actions is the read-only Claude review (`.github/workflows/claude-review.yml`, see [AI review](docs/ai-review.md)). Do not add agents with write access, require an API key, create automatic commits, approve PRs, enable auto-merge or merge. Humans merge every PR; approvals follow the risk-based Approval gate.
 - Deployment, infrastructure, production data and migrations need explicit human authorization. Merging currently triggers production deployment.
 
 ## Validation and definition of done
@@ -45,4 +45,4 @@ Done means the scoped behavior is implemented, the final diff is self-reviewed, 
 - Prioritize correctness/regressions, security/authorization, business logic, data integrity, API/event compatibility, concurrency/transactions, consequential performance regressions and architecture boundary violations.
 - Match review depth to risk. Trace authentication, persistence, migrations and privileged CI/deployment paths deeply. Flag missing critical tests only with a concrete regression scenario.
 - Avoid speculative issues, duplicate findings and stylistic feedback. Leave formatting, lint and types to CI. Suggest the smallest maintainable correction; distinguish pre-existing issues and uncertainty from demonstrated defects.
-- For CI/policy changes, check triggers, checked-out refs, permissions, secret exposure and whether failed/skipped checks can permit merging. Human approval and merging must remain mandatory; agent feedback is advisory.
+- For CI/policy changes, check triggers, checked-out refs, permissions, secret exposure and whether failed/skipped checks can permit merging. Risk-based human approval and human merging must remain mandatory; agent feedback is advisory.

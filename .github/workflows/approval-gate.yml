@@ -1,0 +1,56 @@
+name: Approval gate
+
+# Sets the "Approval gate" commit status on a PR's head commit from deterministic risk,
+# Claude review results, finding acceptances and human approvals. Every trigger below runs
+# this file and scripts/policy from the default branch, so a PR cannot change the policy that
+# judges it. The job never checks out or runs PR code: it reads PR data through the API.
+# Review events arrive through the "Approval gate trigger" workflow. See docs/ai-review.md.
+
+on:
+  pull_request_target:
+    branches: [master]
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, edited]
+  workflow_run:
+    workflows: [Claude review, Approval gate trigger]
+    types: [completed]
+  issue_comment:
+    types: [created, edited, deleted]
+
+permissions: {}
+
+concurrency:
+  group: >-
+    approval-gate-${{ github.event.pull_request.number || github.event.issue.number ||
+    github.event.workflow_run.pull_requests[0].number || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  evaluate:
+    name: Evaluate approval policy
+    # Conversation comments matter only when they add, change or remove an /accept command.
+    if: >-
+      (github.event_name == 'pull_request_target') ||
+      (github.event_name == 'workflow_run' &&
+        github.event.workflow_run.conclusion != 'skipped') ||
+      (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
+        (contains(github.event.comment.body, '/accept') ||
+          contains(github.event.changes.body.from, '/accept')))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      statuses: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # Trusted policy code and CODEOWNERS only; never the PR head.
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - name: Evaluate and set the Approval gate status
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { runGate } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/policy/gate.mjs`);
+            await runGate({ github, context, core });

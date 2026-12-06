@@ -1,4 +1,37 @@
-# Owners must have write access. Replace/add maintainers as the team grows.
-# A PR author cannot approve their own PR; add another human owner before
-# requiring code-owner approval for PRs authored by this owner.
-* @nguyenminhtiend
+# Owners approve HIGH-risk changes. This file mirrors the HIGH path rules in
+# scripts/policy/risk.mjs (a test keeps them in sync), so the Ruleset's native
+# "Require review from Code Owners" applies only to high-risk paths and LOW/MEDIUM
+# changes follow the Approval gate alone. Owners must have write access. A PR
+# author cannot approve their own PR, so a HIGH-risk PR needs two other reviewers,
+# at least one of them listed here.
+
+# CI, review or merge policy
+/.github/ @nguyenminhtiend
+/scripts/ci.mjs @nguyenminhtiend
+/scripts/policy/ @nguyenminhtiend
+
+# AI agent or review instructions
+AGENTS.md @nguyenminhtiend
+CLAUDE.md @nguyenminhtiend
+/.claude/ @nguyenminhtiend
+/.agents/ @nguyenminhtiend
+/.codex/ @nguyenminhtiend
+
+# Package scripts run by CI, or dependency security overrides
+/package.json @nguyenminhtiend
+/apps/*/package.json @nguyenminhtiend
+/pnpm-workspace.yaml @nguyenminhtiend
+
+# Database migration or remote storage provisioning
+/apps/api/migrations/ @nguyenminhtiend
+/apps/api/scripts/ @nguyenminhtiend
+
+# Deployment infrastructure configuration
+/apps/*/cloudflare.config.ts @nguyenminhtiend
+
+# Authentication, authorization, stored data and the web-to-API boundary
+/apps/api/src/credentials.ts @nguyenminhtiend
+/apps/web/src/todos/todo-api.ts @nguyenminhtiend
+/apps/api/src/lists.ts @nguyenminhtiend
+/apps/api/src/storage.ts @nguyenminhtiend
+/apps/web/src/worker.ts @nguyenminhtiend

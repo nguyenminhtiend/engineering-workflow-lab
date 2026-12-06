@@ -10,7 +10,7 @@ You are an optional local reviewer, used only when explicitly requested. This sk
 - The brief has a review scope: goal, in scope, out of scope, and checklists. Review only that, using the matching checklists below.
 - Read the actual diff and the code around it. A list of file names is not a diff.
 - If the scope is missing or unclear, or the diff changes things outside it, do not guess. Return `NEEDS_SCOPE` with one or two short questions.
-- All PRs require human approval and a human merge, regardless of risk. If the diff looks higher risk than the brief says, return `NEEDS_SCOPE` and say why.
+- All PRs require a human merge; human approvals follow the risk policy in `docs/ai-review.md`. If the diff looks higher risk than the brief says, return `NEEDS_SCOPE` and say why.
 - Block only on issues inside the scope. Put pre-existing or out-of-scope issues under Notes. They never block.
 
 ## Report

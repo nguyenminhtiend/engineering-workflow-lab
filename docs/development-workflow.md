@@ -1,6 +1,6 @@
 # Native Codex development workflow
 
-Local Codex implements changes. Native Codex GitHub Code Review independently supplies advisory PR feedback. GitHub Actions validates code with deterministic exit codes. An independent human approves the final change and a human merges it. No OpenAI API key, AI process in Actions, review publisher, fixer loop or automatic commit/merge is required.
+Local Codex implements changes. Native Codex GitHub Code Review independently supplies advisory PR feedback. GitHub Actions validates code with deterministic exit codes. A read-only Claude Code review in Actions and the risk-based **Approval gate** decide which human approvals a PR needs; a human merges it. See [AI review and approval gate](ai-review.md). No OpenAI API key, fixer loop or automatic commit/merge is required.
 
 ## Repository assessment and implemented scope
 
@@ -64,7 +64,7 @@ The one explicit Semgrep rule exception is `detect-redos`, which upstream labels
 
 Gitleaks and Semgrep run independently of application installs. Semgrep scans locally in its container; no Semgrep account/token, hosted upload or GitHub SARIF entitlement is needed. Tool/image/rule pins should be reviewed and updated together in normal human-reviewed PRs. Do not enable automatic update commits as part of this workflow. Follow [GitHub's immutable action pinning guidance](https://docs.github.com/en/actions/reference/security/secure-use) and the [Semgrep CE configuration](https://semgrep.dev/docs/semgrep-ci/sample-ci-configs).
 
-CodeQL is not enabled: this is a private, personally owned repository, for which the documented GitHub Code Security eligibility is not satisfied. The implemented Semgrep check supplies static analysis without that dependency. If eligibility changes, evaluate CodeQL default setup and replace overlapping scans intentionally. Native secret scanning/push protection and Dependabot alerts can also be enabled in GitHub if the repository's plan permits; they are not prerequisites for these jobs. [CodeQL availability](https://docs.github.com/en/code-security/concepts/code-scanning/codeql/codeql-code-scanning)
+CodeQL is not enabled: the repository was private when this was set up, which did not meet the documented GitHub Code Security eligibility. It is now public, so CodeQL default setup is available. The implemented Semgrep check supplies static analysis without that dependency. Evaluate CodeQL default setup and replace overlapping scans intentionally. Native secret scanning/push protection and Dependabot alerts can also be enabled in GitHub if the repository's plan permits; they are not prerequisites for these jobs. [CodeQL availability](https://docs.github.com/en/code-security/concepts/code-scanning/codeql/codeql-code-scanning)
 
 ### Local validation
 
@@ -98,42 +98,26 @@ On policy/CI changes also run `actionlint .github/workflows/*.yml` and inspect p
 
 ## GitHub Rulesets and human ownership
 
-**Manual prerequisite:** GitHub currently rejects Rulesets access for this private repository with “Upgrade to GitHub Pro or make this repository public.” Do not make it public to work around this. Enable an appropriate private-repository plan first. Until then, the human approval policy is documented but cannot be claimed as platform-enforced. [Rulesets availability](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets)
+The Ruleset is defined in [`.github/rulesets/protect-master.json`](../.github/rulesets/protect-master.json). Its settings, the approval policy and the import and verification steps are in [AI review and approval gate](ai-review.md#one-time-setup). Until the Ruleset is imported, the `Approval gate` status reports the policy but nothing enforces it. [Available rules](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets)
 
-CODEOWNERS assigns the existing repository owner, `@nguyenminhtiend`, to all paths. Add an actual second trusted human collaborator with write permission and list them as an owner before requiring code-owner review of PRs authored by the current owner. An author cannot approve their own PR; bots cannot supply the required independent human accountability. Do not add a fake team or bypass to make a single-maintainer PR mergeable. CODEOWNERS in the base branch governs review requests. [GitHub code-owner behavior](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners)
+CODEOWNERS assigns `@nguyenminhtiend` to the HIGH-risk paths only, so native code-owner review applies to high-risk changes. An author cannot approve their own PR, and bots cannot supply human accountability. MEDIUM PRs therefore need one other writer, and HIGH PRs need two, one of them a code owner. Do not add a fake team or a bypass to make a single-maintainer PR mergeable. [GitHub code-owner behavior](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners)
 
-After CI has reported at least once, create **Settings → Rules → Rulesets → New branch ruleset**:
-
-| Setting | Recommended value |
-| --- | --- |
-| Name / enforcement / target | `Protect master` / Active / default branch (`master`). |
-| Bypass list | Empty by default; no AI/app bypass. If emergency access is unavoidable, restrict it to a named human role with a documented reason and retrospective. |
-| Require a pull request | On; at least **1 independent human approval**. |
-| Require code-owner review | On once valid independent human owners exist. |
-| Dismiss stale approvals | On after new code changes. |
-| Approval of most recent reviewable push | On; ensure a human other than the latest pusher reviews it. |
-| Require status checks | Select **CI required**, using **GitHub Actions** as the expected source when offered. Require the branch to be up to date before merge. |
-| Conversation resolution | On, after findings have been investigated and corrections verified. |
-| Block force pushes / restrict deletions | On for the protected default branch. |
-
-Confirm the exact emitted `CI required` name in a real run before saving; do not require the deleted `validate-web`/`validate-api` checks. Do not select a Codex reaction/review as a required CI check: the native documentation does not promise a stable mandatory status contract. Do not enable a merge queue without adding its `merge_group` validation trigger. Restrict repository write/admin access and Actions configuration changes to trusted people; CODEOWNERS is a review request mechanism, not an access-control boundary.
-
-Test enforcement using a disposable draft PR: missing approval must prevent merge; a failing validation must make `CI required` fail; a later push must invalidate the earlier approval; a reviewer must inspect the new head before approving. Do not merge this test. Resolving a discussion alone never establishes review of the latest commit. Repository files cannot prevent a privileged administrator from weakening policy; limit and audit those privileges. [GitHub review/check rules](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets)
+Do not select a Codex reaction or review as a required check: the native documentation does not promise a stable status contract. Do not enable a merge queue without adding its `merge_group` validation trigger. Restrict write and admin access and changes to Actions configuration to trusted people. Repository files cannot stop a privileged administrator from weakening policy, so limit and audit those privileges.
 
 ## Daily review and repair lifecycle
 
 1. Developer uses local Codex to inspect, plan and implement the scoped change on a feature branch.
 2. Developer self-reviews the diff, checks for secrets and runs local validation.
 3. Developer commits, pushes and creates a PR with the template's evidence and risk details. No automatic commits.
-4. Native Codex independently reviews through GitHub; CI runs in parallel.
+4. Claude review and CI run on the push; native Codex review is optional. The `Approval gate` status reports the risk level and what is still required.
 5. Developer checks actual CI results and investigates each AI finding against code and requirements.
 6. Developer uses local Codex to make minimal corrections and meaningful regression tests.
 7. Developer reruns affected checks, commits and pushes the corrections.
-8. CI reruns. Verify native re-review of the latest head or request it with `@codex review`.
-9. Link confirmed fixes in their threads. Document false-positive evidence; a human decides dismissal/deferment. Repeat until confirmed issues are addressed.
+8. CI and Claude re-review rerun on the new head; Claude verifies earlier findings and resolves fixed ones.
+9. Link confirmed fixes in their threads. For a false positive, an authorized human other than the author comments `/accept F<n> <justification>`. Repeat until confirmed issues are addressed.
 10. Record final head SHA, completed Codex review/task link, CI results and outstanding limits in the PR.
-11. Independent human reviewer checks the final diff, security/data implications and test evidence, then approves in GitHub. New code requires renewed review.
-12. A human verifies required checks, code-owner approval and conversation resolution, then merges through GitHub. Existing Cloudflare CD starts after merge.
+11. For MEDIUM and HIGH risk, independent human reviewers check the final diff, security/data implications and test evidence, then approve the head commit in GitHub. New code requires renewed review.
+12. A human verifies `CI required`, `Approval gate`, code-owner approval and conversation resolution, then merges through GitHub. Existing Cloudflare CD starts after merge.
 
 If Codex is unavailable or out of quota, say so; deterministic checks and a full human review remain necessary. Do not manufacture a passing AI status. If CI fails, fix the cause or stop the handoff with an explicit blocker. No blanket scanner baseline, silent suppression or `continue-on-error` is part of this setup; keep any narrow, evidence-backed exception explicit and human-reviewed.
 
@@ -217,7 +201,7 @@ Cloudflare supports gradual deployments; consider them after reliable health sig
 
 - [ ] Enable native Codex GitHub Code Review and verify a completed review on a real PR, including a later push.
 - [ ] Enable GitHub Actions, allow the pinned actions/container and run the new workflow remotely; confirm `CI required` is the emitted check name.
-- [ ] Obtain private-repository Rulesets support, add a second human owner with write access, then activate and test the recommended Ruleset. Until then, mandatory human approval is a process rule, not enforced protection.
+- [ ] Add the reviewers the policy needs (one other writer for MEDIUM, two including a code owner for HIGH), then import and test the Ruleset in `.github/rulesets/protect-master.json`. Until then, the approval policy is reported, not enforced.
 - [ ] Review the security tool/rule pins and any actual findings; do not bypass failing gates.
 - [ ] Confirm existing Cloudflare credentials, deployments and optional Workers Builds preview settings manually. No Cloudflare API mutation or live deployment was performed during this setup.
 - [ ] Run the review-quality pilot before considering automated fixing; keep merge authority human.

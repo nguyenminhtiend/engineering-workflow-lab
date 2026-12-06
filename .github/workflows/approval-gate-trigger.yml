@@ -1,0 +1,23 @@
+name: Approval gate trigger
+
+# Review events run workflow definitions from the PR, so they must not decide anything. This
+# trigger has no permissions and does nothing; its completion starts the Approval gate, which
+# runs from the default branch through workflow_run.
+
+on:
+  pull_request_review:
+    types: [submitted, edited, dismissed]
+
+permissions: {}
+
+jobs:
+  trigger:
+    name: Trigger the Approval gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Request re-evaluation
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          echo "The Approval gate re-evaluates pull request $PR_NUMBER from the default branch."

@@ -24,7 +24,7 @@ Every PR into `master` runs parallel formatting/lint/token validation, web and A
 
 ## AI-assisted development
 
-Use local Codex CLI signed in with your ChatGPT account. Native Codex GitHub review supplies independent advisory feedback; GitHub Actions runs deterministic checks. A human reviews and approves the final commit, then merges. No OpenAI API key or AI agent in Actions is needed.
+Use local Codex CLI signed in with your ChatGPT account. Claude Code reviews every non-draft PR in GitHub Actions (read-only); native Codex GitHub review remains optional. The **Approval gate** status combines deterministic risk, review findings and human approvals: LOW changes need none, MEDIUM one, HIGH two including a code owner. A human merges. See [AI review and approval gate](docs/ai-review.md).
 
 Read the [development workflow guide](docs/development-workflow.md) for Codex/GitHub setup, Rulesets, review and correction, quality evaluation and deployment operations. [AGENTS.md](AGENTS.md) separates development guidance from native review rules. The optional `$feature-workflow` skill (or `/feature-workflow` in Claude Code) follows the same human-controlled process. Local reviewer adapters remain optional and do not configure native GitHub review.
 
@@ -38,7 +38,7 @@ After approval, run `pnpm --silent tokens:figma` and ask the Figma connector to 
 
 The **Deploy web** GitHub Actions workflow publishes the `engineering-workflow-lab` Worker after a PR merges into the repository's default branch. The deployment step prints the `workers.dev` URL. **Deploy API** publishes the API Worker after a push to the default branch. Each deploy runs only when its app folder, a shared root file other than `biome.json`, or its own workflow file changes.
 
-1. Enable GitHub Actions and configure the [recommended Ruleset](docs/development-workflow.md#github-rulesets-and-human-ownership), requiring `CI required` and an independent human approval. This private repository needs a GitHub plan with Rulesets support; enforcement is a manual prerequisite.
+1. Enable GitHub Actions and configure the [recommended Ruleset](docs/development-workflow.md#github-rulesets-and-human-ownership), requiring `CI required` and `Approval gate`; import [`.github/rulesets/protect-master.json`](.github/rulesets/protect-master.json) as described in the [AI review guide](docs/ai-review.md#one-time-setup). Enforcement is a manual prerequisite.
 2. Enable a `workers.dev` subdomain and create an API token using the **Edit Cloudflare Workers** template. Scope the token to the account that will host the Worker. [Workers subdomains](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/) · [Cloudflare API token setup](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/#1-create-an-api-token)
 3. Under **Settings → Secrets and variables → Actions** in the GitHub repository, add `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` as repository secrets. [GitHub Actions secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets)
 

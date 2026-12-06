@@ -14,7 +14,7 @@
     "lint:fix": "biome check --write .",
     "typecheck": "pnpm --recursive typecheck",
     "test": "pnpm test:ci && pnpm --recursive test",
-    "test:ci": "node --test scripts/ci.test.mjs",
+    "test:ci": "node --test scripts/ci.test.mjs scripts/policy/policy.test.mjs",
     "build": "pnpm --recursive build"
   },
   "devDependencies": {
