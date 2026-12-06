@@ -15,30 +15,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  changes:
-    name: Detect affected apps
+  validation:
+    name: Repository and affected apps
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    outputs:
-      apps: ${{ steps.changes.outputs.apps }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version-file: .node-version
-      - id: changes
-        run: node scripts/ci.mjs changes
-
-  quality:
-    name: Formatting, lint and tokens
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
@@ -49,46 +33,9 @@ jobs:
       - run: pnpm test:ci
       - run: pnpm tokens:check
       - run: pnpm lint
-
-  apps:
-    name: Validate ${{ matrix.app }}
-    needs: changes
-    if: needs.changes.outputs.apps != '[]'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        app: ${{ fromJSON(needs.changes.outputs.apps) }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm --dir apps/${{ matrix.app }} typecheck
       # Existing suites include unit and Worker/D1 integration tests.
-      - run: pnpm --dir apps/${{ matrix.app }} test
-      - run: pnpm --dir apps/${{ matrix.app }} build
-
-  dependencies:
-    name: Dependency vulnerabilities
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Typecheck, test and build affected apps
+        run: node scripts/ci.mjs validate-apps
       # Includes runtime and development dependencies; registry failures fail the job.
       - run: pnpm audit --audit-level=high
 
@@ -148,7 +95,7 @@ jobs:
   required:
     name: CI required
     if: always()
-    needs: [changes, quality, apps, dependencies, secrets, static-analysis]
+    needs: [validation, secrets, static-analysis]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:

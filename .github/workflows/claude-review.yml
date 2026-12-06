@@ -49,6 +49,10 @@ jobs:
       - name: Review with Claude Code
         id: claude
         uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
+        env:
+          # Keep verification subagents on Sonnet 5.5, including base-branch agent definitions.
+          CLAUDE_CODE_SUBAGENT_MODEL: claude-sonnet-5-5
+          CLAUDE_CODE_SUBAGENT_MODEL_FORCE: "1"
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # The job's read-only token instead of the Claude GitHub App: Claude posts nothing.
@@ -98,6 +102,7 @@ jobs:
                security policy.
             9. Keep the summary under 150 words. Put anything you could not check in limits.
           claude_args: |
+            --model claude-sonnet-5-5
             --permission-mode default
             --max-turns 60
             --add-dir ${{ fromJSON(steps.context.outputs.result).dir }}

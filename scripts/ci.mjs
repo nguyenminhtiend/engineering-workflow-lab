@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 
 const allApps = ['web', 'api'];
 
@@ -45,28 +45,34 @@ export function changedApps(eventName, event, cwd = process.cwd()) {
   return selectApps(paths.split('\0').filter(Boolean));
 }
 
-export function requireSuccess(needs) {
-  const apps = JSON.parse(needs.changes.outputs.apps);
+export function validateApps(apps, run = execFileSync) {
   if (!Array.isArray(apps) || apps.some((app) => !allApps.includes(app))) {
     throw new Error('Invalid app selection');
   }
-  for (const job of ['changes', 'quality', 'apps', 'dependencies', 'secrets', 'static-analysis']) {
-    const expected = job === 'apps' && apps.length === 0 ? 'skipped' : 'success';
-    if (needs[job]?.result !== expected) {
-      throw new Error(`${job}: expected ${expected}, received ${needs[job]?.result}`);
+  for (const app of apps) {
+    for (const command of ['typecheck', 'test', 'build']) {
+      run('pnpm', ['--dir', `apps/${app}`, command], { stdio: 'inherit' });
+    }
+  }
+}
+
+export function requireSuccess(needs) {
+  for (const job of ['validation', 'secrets', 'static-analysis']) {
+    if (needs[job]?.result !== 'success') {
+      throw new Error(`${job}: expected success, received ${needs[job]?.result}`);
     }
   }
 }
 
 if (import.meta.main) {
-  if (process.argv[2] === 'changes') {
+  if (process.argv[2] === 'validate-apps') {
     const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
     const apps = changedApps(process.env.GITHUB_EVENT_NAME, event);
-    appendFileSync(process.env.GITHUB_OUTPUT, `apps=${JSON.stringify(apps)}\n`);
     console.log(`Selected apps: ${apps.join(', ') || 'none'}`);
+    validateApps(apps);
   } else if (process.argv[2] === 'required') {
     requireSuccess(JSON.parse(process.env.NEEDS));
   } else {
-    throw new Error('Expected changes or required command');
+    throw new Error('Expected validate-apps or required command');
   }
 }

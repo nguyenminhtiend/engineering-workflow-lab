@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
-import { changedApps, requireSuccess, selectApps } from './ci.mjs';
+import { changedApps, requireSuccess, selectApps, validateApps } from './ci.mjs';
 
 test('selects apps only by their folders', () => {
   assert.deepEqual(selectApps(['apps/api/src/lists.ts']), ['api']);
@@ -103,35 +103,62 @@ test('Git comparisons cover PR history, multi-commit pushes, moves and deletions
   assert.deepEqual(push('f'.repeat(40), manyFiles), ['web', 'api']);
 });
 
-function jobResults(apps) {
+test('runs typecheck, tests and build only for selected apps', () => {
+  for (const apps of [[], ['api'], ['web'], ['web', 'api']]) {
+    const calls = [];
+    validateApps(apps, (...args) => calls.push(args));
+    assert.deepEqual(
+      calls,
+      apps.flatMap((app) =>
+        ['typecheck', 'test', 'build'].map((command) => [
+          'pnpm',
+          ['--dir', `apps/${app}`, command],
+          { stdio: 'inherit' },
+        ]),
+      ),
+    );
+  }
+});
+
+test('app validation rejects invalid selections and propagates command failures', () => {
+  const unexpected = () => assert.fail('must not execute an invalid selection');
+  for (const apps of [null, 'api', ['unknown'], ['web', 'unknown']]) {
+    assert.throws(() => validateApps(apps, unexpected), /Invalid app selection/);
+  }
+  for (const failedCommand of ['typecheck', 'test', 'build']) {
+    const failure = new Error(`${failedCommand} failed`);
+    const calls = [];
+    assert.throws(
+      () =>
+        validateApps(['api'], (_file, args) => {
+          calls.push(args.at(-1));
+          if (args.at(-1) === failedCommand) throw failure;
+        }),
+      (error) => error === failure,
+    );
+    assert.equal(calls.at(-1), failedCommand);
+  }
+});
+
+function jobResults() {
   return {
-    changes: { result: 'success', outputs: { apps: JSON.stringify(apps) } },
-    quality: { result: 'success' },
-    apps: { result: apps.length ? 'success' : 'skipped' },
-    dependencies: { result: 'success' },
+    validation: { result: 'success' },
     secrets: { result: 'success' },
     'static-analysis': { result: 'success' },
   };
 }
 
-test('required gate allows only the deliberate no-app skip', () => {
-  for (const apps of [[], ['api'], ['web'], ['web', 'api']]) {
-    assert.doesNotThrow(() => requireSuccess(jobResults(apps)));
-  }
-  for (const apps of [[], ['api']]) {
-    for (const job of Object.keys(jobResults(apps))) {
-      for (const result of ['failure', 'cancelled', 'skipped']) {
-        if (job === 'apps' && apps.length === 0 && result === 'skipped') continue;
-        const needs = jobResults(apps);
-        needs[job].result = result;
-        assert.throws(() => requireSuccess(needs), undefined, `${job}: ${result}`);
-      }
+test('required gate rejects failed, canceled, skipped or missing jobs', () => {
+  assert.doesNotThrow(() => requireSuccess(jobResults()));
+  for (const job of Object.keys(jobResults())) {
+    for (const result of ['failure', 'cancelled', 'skipped', undefined]) {
+      const needs = jobResults();
+      needs[job].result = result;
+      assert.throws(() => requireSuccess(needs), undefined, `${job}: ${result}`);
     }
+    const missing = jobResults();
+    delete missing[job];
+    assert.throws(() => requireSuccess(missing));
   }
   assert.throws(() => requireSuccess({}));
-  const invalid = jobResults([]);
-  invalid.changes.outputs.apps = 'invalid';
-  assert.throws(() => requireSuccess(invalid));
-  invalid.changes.outputs.apps = '["unknown"]';
-  assert.throws(() => requireSuccess(invalid));
 });

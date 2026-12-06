@@ -48,17 +48,14 @@ Use the account's Codex usage view where available to record review allowance/cr
 
 ## Deterministic CI
 
-`.github/workflows/ci.yml` runs without path filters, including documentation and policy PRs. Its jobs run in parallel; each app's typecheck, tests and build run sequentially in its own job to avoid shared-output races. Outdated executions are canceled. Every job has a timeout, read-only repository permission, pinned actions and no persisted checkout credentials. Dependency jobs cache the pnpm store against the lockfile. PR jobs have no Cloudflare secrets or privileged event.
+`.github/workflows/ci.yml` runs without path filters, including documentation and policy PRs. Four jobs retain the existing validations: repository/app validation and both security scanners run in parallel, then `CI required` checks their results. A single pnpm install serves repository checks, affected-app typechecks/tests/builds and dependency auditing. App commands run sequentially to avoid shared-output races. Outdated executions are canceled. Every job has a timeout, read-only repository permission, pinned actions and no persisted checkout credentials. The pnpm store is cached against the lockfile. PR jobs have no Cloudflare secrets or privileged event.
 
 | Job | Pass/fail evidence |
 | --- | --- |
-| Formatting, lint and tokens | `pnpm tokens:check`, then `pnpm lint` (one Biome check covers formatting, imports and lint). |
-| Validate web | Existing web typecheck, Node unit/routing tests and `cf build`. |
-| Validate api | Existing API typecheck, Vitest unit tests, Worker/D1 integration tests including persistence restart, and `cf build`. |
-| Dependency vulnerabilities | `pnpm audit --audit-level=high` covers runtime and dev dependencies; high/critical findings and registry errors fail. Lower severities remain visible for triage. |
+| Repository and affected apps | `pnpm test:ci`, `pnpm tokens:check` and `pnpm lint`; existing typechecks, unit/Worker/D1 integration tests and builds for apps selected by `scripts/ci.mjs`; `pnpm audit --audit-level=high` for runtime and dev dependencies. High/critical advisories and registry errors fail. No affected apps skips only app commands. Manual runs validate both apps. |
 | Secret scanning | Gitleaks 8.30.1, checksum-verified, scans fetched Git history with redaction and built-in rules. Candidate configuration, ignore files and inline allow comments cannot suppress it. |
 | Static security analysis | Semgrep CE 1.188.0 image pinned by digest; generic JS/TS and React security rules pinned to an upstream commit. Scans `apps` and `scripts`, disables metrics/inline suppressions, fails on findings and strict scan errors. |
-| CI required | Runs with `always()` and succeeds only if every dependency job succeeds, including both app matrix entries. Failure, cancellation or skip fails the gate. |
+| CI required | Runs with `always()` and succeeds only if all three dependency jobs succeed. Failure, cancellation, skip or a missing result fails the gate. |
 
 The one explicit Semgrep rule exception is `detect-redos`, which upstream labels LOW confidence. It flags the pre-existing token-key regex even though its repeated alphanumeric groups are separated by a disjoint hyphen delimiter, avoiding ambiguous partitioning, and it processes checked-in build inputs. That heuristic is excluded by stable rule ID rather than changing application behavior or suppressing entire files. Other security rules remain blocking; re-evaluate this exception with rule updates. Static analysis cannot establish authorization correctness or complete security coverage.
 
